@@ -90,7 +90,7 @@ def test_falha_ao_gravar_meta_nao_interrompe_as_demais_coletas(respx_mock, deps,
 
 
 def test_coletar_competencia_diaria(respx_mock, deps, warehouse):
-    respx_mock.get("https://pncp.gov.br/api/consulta/v1/contratos").mock(
+    respx_mock.get("https://www.pncp.gov.br/api/consulta/v1/contratos").mock(
         return_value=httpx.Response(200, json={"data": [], "totalPaginas": 0})
     )
     assert _rodar(["coletar", "pncp.contratos", "--competencia", "2026-06-01"], deps) == 0
