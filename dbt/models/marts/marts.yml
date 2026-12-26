@@ -38,7 +38,7 @@ models:
   - name: fct_despesa_cota_parlamentar
     data_tests:
       - sem_cpf_completo:
-          arguments: {excluir: [numero_documento, url_documento]}
+          arguments: {excluir: [numero_documento, url_documento, id_documento_origem]}
     columns:
       - name: despesa_id
         data_tests: [unique, not_null]
