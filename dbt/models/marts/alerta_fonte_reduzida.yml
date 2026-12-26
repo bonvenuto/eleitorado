@@ -2,7 +2,9 @@ version: 2
 
 models:
   - name: alerta_fonte_reduzida
-    data_tests: [sem_cpf_completo]
+    data_tests:
+      - sem_cpf_completo:
+          arguments: {excluir: [coleta_id_antes]}
     columns:
       - name: alerta_id
         data_tests: [unique, not_null]

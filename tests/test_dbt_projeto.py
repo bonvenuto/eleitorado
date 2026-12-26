@@ -139,3 +139,155 @@ def test_fontes_em_atraso_erro_so_falha_grupo_diario():
         "tse.bens",
     }
     con.close()
+
+
+def test_sem_cpf_completo_ignora_uuid_em_id_documento_origem_e_coleta_id_antes(tmp_path):
+    """UUIDs em colunas identificadoras que não terminam em `_id` não geram falso positivo."""
+    import os
+
+    import duckdb
+
+    from coletor.esquemas import gerar_vazio
+
+    lago = tmp_path / "lago"
+    publico = tmp_path / "publico"
+    (lago / "estado").mkdir(parents=True)
+    (lago / "estado/tse/ci/marts").mkdir(parents=True)
+    (publico / "marts").mkdir(parents=True)
+
+    esquemas = json.loads((RAIZ / "dbt/tests/lago_vazio/esquemas.json").read_text(encoding="utf-8"))
+    for tabela, colunas in esquemas.items():
+        if tabela.startswith("raw/tse/"):
+            continue
+        gerar_vazio(lago / tabela / "vazio" / "vazio.parquet", colunas)
+
+    # UUID cuja última parcela de 12 hex contém 11 dígitos consecutivos (padrão da Câmara em 2026)
+    uuid_com_11_digitos = "9543EF51-2AE2-4028-BFBF-E12345678901"
+
+    con = duckdb.connect()
+    ceap_path = (lago / "raw/camara/ceap/vazio/vazio.parquet").as_posix()
+    con.execute(
+        f"""
+        copy (
+            select
+                * replace (
+                    'Deputado Exemplo' as txnomeparlamentar,
+                    '1' as idecadastro,
+                    'EMPRESA EXEMPLO LTDA' as txtfornecedor,
+                    '11222333000181' as txtcnpjcpf,
+                    '2026-12-01' as datemissao,
+                    '100.00' as vlrdocumento,
+                    '0.00' as vlrglosa,
+                    '100.00' as vlrliquido,
+                    '12' as nummes,
+                    '2026' as numano,
+                    '{uuid_com_11_digitos}' as idedocumento,
+                    'coleta-teste' as _coleta_id,
+                    '2026' as _competencia,
+                    1::bigint as _linha
+                )
+            from (
+                select * from read_parquet('{ceap_path}')
+                union all
+                select {",".join("null" for _ in esquemas["raw/camara/ceap"])}
+            )
+        ) to '{ceap_path}' (format parquet)
+        """
+    )
+
+    coletas_path = (lago / "meta/coletas/vazio/vazio.parquet").as_posix()
+    valores_coleta_1 = {
+        "coleta_id": f"'{uuid_com_11_digitos}'",
+        "recurso_id": "'camara.ceap'",
+        "competencia": "'2026'",
+        "destino": "'raw'",
+        "status": "'carregada'",
+        "linhas": "1000::bigint",
+        "finalizada_em": "timestamptz '2026-12-24 10:00:00+00'",
+    }
+    valores_coleta_2 = {
+        "coleta_id": "'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'",
+        "recurso_id": "'camara.ceap'",
+        "competencia": "'2026'",
+        "destino": "'raw'",
+        "status": "'carregada'",
+        "linhas": "500::bigint",
+        "finalizada_em": "timestamptz '2026-12-25 10:00:00+00'",
+    }
+
+    def _linha_sql(esquema, valores):
+        return ", ".join(
+            f"{valores.get(col, f'cast(null as {tipo})')} as {col}" for col, tipo in esquema.items()
+        )
+
+    con.execute(
+        f"""
+        copy (
+            select {_linha_sql(esquemas["meta/coletas"], valores_coleta_1)}
+            union all
+            select {_linha_sql(esquemas["meta/coletas"], valores_coleta_2)}
+        ) to '{coletas_path}' (format parquet)
+        """
+    )
+
+    fontes_path = (lago / "meta/fontes/vazio/vazio.parquet").as_posix()
+    valores_fonte = {
+        "recurso_id": "'camara.ceap'",
+        "publicacao": "'por_competencia'",
+    }
+    con.execute(
+        f"""
+        copy (
+            select {_linha_sql(esquemas["meta/fontes"], valores_fonte)}
+        ) to '{fontes_path}' (format parquet)
+        """
+    )
+    con.close()
+
+    alvo = tmp_path / "target"
+    env = {
+        **os.environ,
+        "ELEITORADO_LAGO": lago.as_posix(),
+        "ELEITORADO_PUBLICO": publico.as_posix(),
+    }
+    base_cmd = [
+        "--project-dir",
+        str(RAIZ / "dbt"),
+        "--profiles-dir",
+        str(RAIZ / "dbt"),
+        "--target",
+        "ci",
+        "--target-path",
+        str(alvo),
+    ]
+    run_res = subprocess.run(
+        [
+            "dbt",
+            "run",
+            *base_cmd,
+            "--select",
+            "+fct_despesa_cota_parlamentar",
+            "+alerta_fonte_reduzida",
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert run_res.returncode == 0, run_res.stdout + "\n" + run_res.stderr
+
+    test_res = subprocess.run(
+        [
+            "dbt",
+            "test",
+            *base_cmd,
+            "--select",
+            "fct_despesa_cota_parlamentar,test_name:sem_cpf_completo",
+            "alerta_fonte_reduzida,test_name:sem_cpf_completo",
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert test_res.returncode == 0, test_res.stdout + "\n" + test_res.stderr
+    assert "PASS sem_cpf_completo_fct_despesa_cota_parlamentar" in test_res.stdout
+    assert "PASS sem_cpf_completo_alerta_fonte_reduzida" in test_res.stdout
