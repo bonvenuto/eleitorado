@@ -12,7 +12,7 @@ describe('gráfico de barras', () => {
   it('desenha o gráfico e esconde a tabela até o clique', async () => {
     const usuario = userEvent.setup()
     const { container } = render(
-      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={barras} destaque="2026" />,
+      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={barras} />,
     )
     expect(screen.getByRole('img', { name: /Cota por ano/ })).toBeInTheDocument()
     expect(container.querySelector('svg')).not.toBeNull()
@@ -39,16 +39,29 @@ describe('gráfico de barras', () => {
     expect(screen.getByRole('table', { name: 'Cota por ano' })).toBeInTheDocument()
   })
 
-  it('a barra em destaque sai em branco e as outras em cinza', () => {
+  it('o ano em curso sai em claro com contorno, e o texto diz que é parcial', () => {
     const { container } = render(
-      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={barras} destaque="2026" />,
+      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={barras} parcial="2026" />,
     )
-    const cores = [...container.querySelectorAll('rect')].map((r) => r.getAttribute('fill'))
-    expect(cores).toContain('#ffffff')
-    expect(cores).toContain('#b2b2b2')
+    const [fechado, emCurso] = [...container.querySelectorAll('rect')]
+    expect(fechado).toHaveClass('fill-marca')
+    expect(emCurso).toHaveClass('fill-marca-clara', 'stroke-marca')
+    expect(screen.getByText('2026 ainda não acabou: o valor é parcial.')).toBeInTheDocument()
   })
 
-  it('cada barra vertical mostra o valor', () => {
+  it('sem ano em curso entre as barras, não fala em parcial', () => {
+    render(<GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={barras} parcial="2027" />)
+    expect(screen.queryByText(/parcial/)).toBeNull()
+  })
+
+  const textos = (c: HTMLElement) => [...c.querySelectorAll('svg text')].map((t) => t.textContent)
+  const caixas = (c: HTMLElement) =>
+    [...c.querySelectorAll('rect')].map((r) => ({
+      y: Number(r.getAttribute('y')),
+      altura: Number(r.getAttribute('height')),
+    }))
+
+  it('cada barra em pé mostra o valor', () => {
     const { container } = render(
       <GraficoBarras
         titulo="Cota por ano"
@@ -56,8 +69,38 @@ describe('gráfico de barras', () => {
         barras={[...barras, { rotulo: '2027', valor: -412300 }]}
       />,
     )
-    const textos = [...container.querySelectorAll('svg text')].map((t) => t.textContent)
-    expect(textos).toEqual(expect.arrayContaining(['300', '1,2\u00a0mil', '-412,3\u00a0mil']))
+    expect(textos(container)).toEqual(
+      expect.arrayContaining(['300', '1,2\u00a0mil', '-412,3\u00a0mil', '2025', '2026', '2027']),
+    )
+  })
+
+  it('a altura é proporcional ao valor, e o negativo desce do zero', () => {
+    const { container } = render(
+      <GraficoBarras
+        titulo="Saldo"
+        rotuloColuna="Ano"
+        barras={[
+          { rotulo: '2024', valor: 300 },
+          { rotulo: '2025', valor: 100 },
+          { rotulo: '2026', valor: -100 },
+        ]}
+      />,
+    )
+    const [a, b, c] = caixas(container)
+    if (!a || !b || !c) throw new Error('faltam barras')
+    expect(a.altura / b.altura).toBeCloseTo(3)
+    expect(c.altura).toBeCloseTo(b.altura)
+    expect(a.y + a.altura).toBeCloseTo(c.y)
+    expect(b.y + b.altura).toBeCloseTo(c.y)
+  })
+
+  it('valor zero ou um só ano não quebram o desenho', () => {
+    const { container } = render(
+      <GraficoBarras titulo="Zero" rotuloColuna="Ano" barras={[{ rotulo: '2026', valor: 0 }]} />,
+    )
+    expect(caixas(container)).toEqual([{ y: expect.any(Number), altura: 0 }])
+    expect(container.innerHTML).not.toContain('NaN')
+    expect(Number(container.querySelector('rect')?.getAttribute('width'))).toBeLessThanOrEqual(56)
   })
 
   const categorias = [
@@ -90,13 +133,22 @@ describe('gráfico de barras', () => {
     ])
   })
 
-  it('anos demais para a largura: troca para barras deitadas', () => {
+  it('anos demais para a largura: dois dígitos no ano e só o maior valor escrito', () => {
     const anos = Array.from({ length: 19 }, (_, i) => ({ rotulo: String(2008 + i), valor: 1000 * (i + 1) }))
     const { container } = render(
-      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={anos} destaque="2026" />,
+      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={anos} />,
     )
-    expect(container.querySelector('svg')).toBeNull()
-    expect(container.querySelectorAll('[data-barra]')).toHaveLength(19)
+    expect(container.querySelectorAll('rect')).toHaveLength(19)
+    expect(textos(container)).toEqual([...anos.map((a) => `’${a.rotulo.slice(2)}`), '19\u00a0mil'])
+  })
+
+  it('anos demais com valores negativos: escreve o maior em módulo', () => {
+    const anos = Array.from({ length: 19 }, (_, i) => ({ rotulo: String(2008 + i), valor: -1000 * (i + 1) }))
+    const { container } = render(
+      <GraficoBarras titulo="Cota por ano" rotuloColuna="Ano" barras={anos} />,
+    )
+    expect(textos(container)).toContain('-19\u00a0mil')
+    expect(textos(container)).not.toContain('-1\u00a0mil')
   })
 
   it('sem dados', () => {

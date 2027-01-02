@@ -1,31 +1,35 @@
-import { Link, Outlet } from 'react-router'
+import { Outlet } from 'react-router'
 import { useRolagem } from '../useRolagem'
 import { FaixaDesatualizada } from './FaixaDesatualizada'
-import { Navegacao } from './Navegacao'
+import { Rodape } from './Rodape'
+import { Topo } from './Topo'
 
 export function Layout() {
   useRolagem()
 
   return (
-    <div className="min-h-dvh bg-void-canvas text-bone">
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-snow-white focus:px-3 focus:py-2 focus:text-graphite"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-campo focus:bg-marca focus:px-4 focus:py-3 focus:text-papel"
       >
         Pular para o conteúdo
       </a>
-      <Navegacao />
-      <div className="sm:pt-20">
-        <FaixaDesatualizada />
-      </div>
-      <main id="conteudo" tabIndex={-1} className="mx-auto max-w-[1200px] px-4 pt-8 pb-16 outline-none">
+      <Topo />
+      <FaixaDesatualizada />
+      <main id="conteudo" tabIndex={-1} className="flex-1 pb-18 outline-none">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-[1200px] px-4 pb-32 text-caption text-ash sm:pb-12">
-        <p>
-          Dados públicos oficiais. Sem cookies e sem rastreamento. <Link to="/sobre">Sobre</Link>
-        </p>
-      </footer>
+      <Rodape />
+    </div>
+  )
+}
+
+/** páginas de coluna única; o início cuida da própria largura, por causa da capa */
+export function PaginaComum() {
+  return (
+    <div className="largura pt-7 md:pt-10">
+      <Outlet />
     </div>
   )
 }

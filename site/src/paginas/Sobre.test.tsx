@@ -23,6 +23,8 @@ describe('página sobre', () => {
     }
     expect(screen.getByText(AVISO_ALERTA)).toBeInTheDocument()
     expect(screen.getByText('O site não usa cookies, analytics nem fontes externas.')).toBeInTheDocument()
+    expect(screen.getByText(/o navegador guarda só essa escolha, no seu aparelho/)).toBeInTheDocument()
+    expect(screen.getByText(/Contratos vêm de duas fontes/)).toBeInTheDocument()
     expect(document.title).toBe('Sobre · Eleitorado')
   })
 

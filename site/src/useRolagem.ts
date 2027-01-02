@@ -5,7 +5,7 @@ import { useLocation, useNavigationType } from 'react-router'
 const PRAZO_MS = 5000
 const GESTOS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
-/** posição de cada entrada do histórico; só em memória (o site não guarda nada no navegador) */
+/** posição de cada entrada do histórico; só em memória (o navegador guarda só o tema, ver tema.ts) */
 const posicoes = new Map<string, number>()
 
 /** rola até `y` assim que a página tiver altura; desiste se a pessoa mexer na tela */

@@ -1,36 +1,32 @@
-import { Link, NavLink } from 'react-router'
+import { NavLink } from 'react-router'
 
+const PAGINAS = [
+  { rota: '/', nome: 'Início' },
+  { rota: '/alertas', nome: 'Alertas' },
+  { rota: '/sobre', nome: 'Sobre' },
+]
+
+/** a marca da página atual fica do lado da borda: embaixo no topo, em cima na barra do celular */
 const estiloLink = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-11 items-center rounded-full border px-3.5 no-underline ${
-    isActive ? 'border-hairline/60 text-snow-white' : 'border-transparent text-snow-white/85'
+  `flex min-h-11 flex-1 items-center justify-center px-3.5 text-tinta no-underline max-md:border-t-3 max-md:text-apoio md:border-y-3 md:border-t-transparent ${
+    isActive ? 'border-marca font-semibold' : 'border-transparent md:hover:border-b-borda'
   }`
 
-/** navegação flutuante: embaixo da tela no celular, no topo a partir de `sm` */
+/** no topo da página a partir de `md`; presa embaixo da tela no celular */
 export function Navegacao() {
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-center justify-between gap-2 rounded-nav border border-hairline/20 bg-graphite/90 px-3.5 py-1.5 backdrop-blur sm:top-4 sm:bottom-auto"
+      className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:h-15 max-md:border-t max-md:border-linha max-md:bg-papel md:self-stretch print:hidden"
     >
-      <Link to="/" className="flex min-h-11 items-center font-medium text-bone no-underline">
-        Eleitorado
-      </Link>
-      <ul className="flex gap-1">
-        <li>
-          <NavLink to="/" end className={estiloLink}>
-            Início
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="/alertas" className={estiloLink}>
-            Alertas
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="/sobre" className={estiloLink}>
-            Sobre
-          </NavLink>
-        </li>
+      <ul className="flex h-full gap-1 max-md:gap-0">
+        {PAGINAS.map(({ rota, nome }) => (
+          <li key={rota} className="flex max-md:flex-1">
+            <NavLink to={rota} end={rota === '/'} className={estiloLink}>
+              {nome}
+            </NavLink>
+          </li>
+        ))}
       </ul>
     </nav>
   )
