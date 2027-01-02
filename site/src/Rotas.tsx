@@ -12,9 +12,9 @@ export function Rotas() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />
+        <Route path="parlamentar/:slug" element={<PaginaParlamentar />} />
+        <Route path="empresa/:raiz" element={<PaginaEmpresa />} />
         <Route element={<PaginaComum />}>
-          <Route path="parlamentar/:slug" element={<PaginaParlamentar />} />
-          <Route path="empresa/:raiz" element={<PaginaEmpresa />} />
           <Route path="alertas" element={<PaginaAlertas />} />
           <Route path="sobre" element={<Sobre />} />
           <Route path="*" element={<NaoEncontrada />} />

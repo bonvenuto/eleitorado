@@ -49,6 +49,11 @@ export function formatarReaisCurto(valor: number | null | undefined): string {
   return valor == null ? TRACO : reaisCurto.format(valor)
 }
 
+/** para linhas de lista: com centavos até R$ 10 mil, curto daí em diante */
+export function formatarReaisResumido(valor: number | null | undefined): string {
+  return valor != null && Math.abs(valor) >= 10_000 ? formatarReaisCurto(valor) : formatarReais(valor)
+}
+
 /** "1,2 mi", sem o símbolo: para onde a unidade já aparece ao lado (barras com eixo em reais) */
 export function formatarCurto(valor: number): string {
   return curto.format(valor)
@@ -89,6 +94,11 @@ export function formatarCompetencia(competencia: string | null | undefined): str
   const partes = competencia ? /^(\d{4})-(\d{2})$/.exec(competencia) : null
   if (!partes) return TRACO
   return mesAno.format(new Date(Date.UTC(Number(partes[1]), Number(partes[2]) - 1, 1)))
+}
+
+/** o ano do dado mais recente: ainda não fechou, e o gráfico o mostra como parcial */
+export function anoParcial(dadosAte: string | null, geradoEm: string): number {
+  return Number((dadosAte ?? geradoEm).slice(0, 4))
 }
 
 /** CNPJ de 14 ou raiz de 8 caracteres (dígitos ou letras); qualquer outro texto volta igual */

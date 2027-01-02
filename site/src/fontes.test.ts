@@ -1,33 +1,50 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { fonteDoAlerta, nomeDaFonte } from './fontes'
+import { fonteDoDocumento, nomeDaFonte } from './fontes'
 import { SITE } from './teste/arquivos'
-import { exemplo } from './teste/exemplos'
-import type { Alerta, Resumo } from './tipos'
 
-const base = exemplo<Resumo>('resumo.json').alertas_recentes[0] as Alerta
+const caso = { parlamentar_id: 'camara:900001', cnpj_raiz: '11222333' }
 
-describe('fonte oficial de cada alerta', () => {
-  it.each(exemplo<Resumo>('resumo.json').alerta_tipos.map((t) => t.tipo))(
-    '%s aponta para um site oficial em https',
-    (tipo) => {
-      const url = new URL(fonteDoAlerta({ ...base, tipo }).url)
+describe('fonte oficial de cada documento', () => {
+  it('com endereço na fonte, leva ao próprio documento', () => {
+    const nota = 'https://www.camara.leg.br/cota-parlamentar/documentos/publ/1/2026/1.pdf'
+    expect(fonteDoDocumento(caso, { origem: 'cota', url: nota })).toEqual({
+      nome: 'Ver a nota',
+      url: nota,
+    })
+    const contrato = 'https://pncp.gov.br/app/contratos/00394494000136/2026/3081'
+    expect(fonteDoDocumento(caso, { origem: 'contrato', url: contrato })).toEqual({
+      nome: 'Ver no PNCP',
+      url: contrato,
+    })
+  })
+
+  it.each([
+    'https://exemplo.com/nota.pdf',
+    'https://www.camara.leg.br.exemplo.com/nota.pdf',
+    'http://www.camara.leg.br/nota.pdf',
+    'javascript:alert(1)',
+    'nota.pdf',
+  ])('endereço fora dos sites oficiais (%s): vale a página de consulta', (url) => {
+    expect(fonteDoDocumento(caso, { origem: 'cota', url }).url).toBe(
+      'https://www.camara.leg.br/transparencia/gastos-parlamentares',
+    )
+  })
+
+  it.each(['cota', 'emenda', 'contrato', 'licitacao', 'sociedade'] as const)(
+    '%s sem endereço: página de consulta de um site oficial',
+    (origem) => {
+      const url = new URL(fonteDoDocumento(caso, { origem, url: null }).url)
       expect(url.protocol).toBe('https:')
       expect(url.hostname).toMatch(/\.(gov|leg)\.br$/)
     },
   )
 
-  it('cota de senador aponta para o Senado; de deputado, para a Câmara', () => {
-    const tipo = 'cota_fornecedor_sancionado'
-    expect(fonteDoAlerta({ ...base, tipo, parlamentar_id: 'senado:1' }).url).toMatch(/senado\.leg\.br/)
-    expect(fonteDoAlerta({ ...base, tipo, parlamentar_id: 'camara:1' }).url).toMatch(/camara\.leg\.br/)
-  })
-
-  it('tipo desconhecido cai no Portal da Transparência', () => {
-    expect(fonteDoAlerta({ ...base, tipo: 'novo_tipo', cnpj_raiz: null }).url).toBe(
-      'https://portaldatransparencia.gov.br',
-    )
+  it('cota de senador: Senado; sociedade: busca da empresa', () => {
+    const senador = { ...caso, parlamentar_id: 'senado:1' }
+    expect(fonteDoDocumento(senador, { origem: 'cota', url: null }).url).toMatch(/senado\.leg\.br/)
+    expect(fonteDoDocumento(caso, { origem: 'sociedade', url: null }).url).toMatch(/termo=11222333$/)
   })
 })
 

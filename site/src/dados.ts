@@ -6,19 +6,23 @@
 import {
   PADRAO_DADOS_URL,
   RE_RAIZ,
-  arquivoAlertas,
   arquivoBuscaEmpresas,
+  arquivoDetalheCaso,
   arquivoEmpresa,
+  arquivoIndiceCasos,
   arquivoParlamentar,
   idDoSlug,
 } from './caminhos'
 import type {
+  Aba,
   ArquivoParlamentar,
   BlocoEmpresas,
   BuscaEmpresas,
   BuscaParlamentares,
+  DetalheCaso,
+  DetalheCasos,
   Empresa,
-  PaginaAlertas,
+  IndiceCasos,
   Resumo,
 } from './tipos'
 
@@ -115,9 +119,14 @@ export async function carregarEmpresa(raiz: string): Promise<Empresa> {
   return empresa
 }
 
-export function carregarAlertas(tipo: string, pagina: number): Promise<PaginaAlertas> {
-  if (!/^[a-z_]+$/.test(tipo) || !Number.isInteger(pagina) || pagina < 1) {
-    return naoEncontrado(`${tipo}/${pagina}`)
-  }
-  return baixar<PaginaAlertas>(arquivoAlertas(tipo, pagina))
+export function carregarIndiceCasos(aba: Aba): Promise<IndiceCasos> {
+  return baixar<IndiceCasos>(arquivoIndiceCasos(aba))
+}
+
+export async function carregarDetalheCaso(casoId: string): Promise<DetalheCaso> {
+  if (!/^[0-9a-f]{12}$/.test(casoId)) return naoEncontrado(casoId)
+  const bloco = await baixar<DetalheCasos>(arquivoDetalheCaso(casoId))
+  const caso = Object.hasOwn(bloco.casos, casoId) ? bloco.casos[casoId] : undefined
+  if (!caso) throw new ErroDados('nao_encontrado', `caso ${casoId} não está nos dados`)
+  return caso
 }

@@ -1,68 +1,117 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { ListaAlertas } from '../componentes/Alertas'
-import { CaixaBusca } from '../componentes/CaixaBusca'
-import { AvisoErro, Carregando } from '../componentes/Estados'
-import { Numero, Secao } from '../componentes/Secao'
 import { rotaAlertas } from '../caminhos'
+import { CaixaBusca } from '../componentes/CaixaBusca'
+import { Cautela } from '../componentes/Cautela'
+import { AvisoErro, Carregando, DadosEmFalta } from '../componentes/Estados'
+import { ListaCasos } from '../componentes/ListaCasos'
+import { QuadroDeTotal } from '../componentes/QuadroDeTotal'
+import { Reguas } from '../componentes/Reguas'
+import { Secao } from '../componentes/Secao'
 import { carregarResumo } from '../dados'
-import {
-  contar,
-  formatarInteiro,
-  formatarReaisCurto,
-} from '../formato'
-import type { Resumo } from '../tipos'
+import { anoParcial, contar, formatarInteiro } from '../formato'
+import type { Resumo, ValorDoAno } from '../tipos'
 import { useDados } from '../useDados'
 import { useTitulo } from '../useTitulo'
 
-function Conteudo({ resumo }: { resumo: Resumo }) {
-  const { totais } = resumo
-  const tipos = [...resumo.alerta_tipos].sort((a, b) => a.ordem - b.ordem)
+/** em janeiro o ano novo ainda não tem dado nenhum: a série termina no último que tem */
+function ateOAno(anos: ValorDoAno[], ultimo: number): ValorDoAno[] {
+  return anos.filter((a) => a.ano <= ultimo || a.valor !== 0)
+}
+
+const somar = (anos: ValorDoAno[]) => anos.reduce((soma, a) => soma + a.valor, 0)
+
+function Totais({ resumo }: { resumo: Resumo }) {
+  const { totais, series, dados_ate: ate, gerado_em } = resumo
+  const quadros = [
+    { titulo: 'Emendas pagas', total: totais.emendas_pago, serie: series?.emendas, ate: ate.emendas },
+    { titulo: 'Cota parlamentar', total: totais.cota, serie: series?.cota, ate: ate.cota },
+  ]
   return (
-    <>
-      <Secao titulo="Números gerais">
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Numero rotulo="Cota parlamentar" valor={formatarReaisCurto(totais.cota)} />
-          <Numero rotulo="Emendas pagas" valor={formatarReaisCurto(totais.emendas_pago)} />
-          <Numero rotulo="Contratos federais" valor={formatarReaisCurto(totais.contratos)} />
-          <Numero rotulo="Parlamentares" valor={formatarInteiro(totais.parlamentares)} />
-          <Numero rotulo="Empresas" valor={formatarInteiro(totais.empresas)} />
-        </dl>
-      </Secao>
+    <div className="relative -mt-15 grid divide-linha rounded-quadro border border-linha bg-papel max-md:divide-y md:-mt-16 md:grid-cols-3 md:divide-x">
+      {quadros.map(({ titulo, total, serie, ate: ateQuando }) => {
+        const parcial = anoParcial(ateQuando, gerado_em)
+        const anos = serie && ateOAno(serie, parcial)
+        // com barras, o número é a soma delas: os dois precisam bater
+        return (
+          <QuadroDeTotal
+            key={titulo}
+            titulo={titulo}
+            total={anos ? somar(anos) : total}
+            anos={anos}
+            parcial={parcial}
+          />
+        )
+      })}
+      <QuadroDeTotal titulo="Contratos federais" total={totais.contratos}>
+        {series && (
+          <>
+            <p className="text-apoio text-tinta-2">publicados desde {series.contratos.desde}</p>
+            <p className="mt-3">
+              {contar(series.contratos.quantidade, 'contrato', 'contratos')} com{' '}
+              {contar(series.contratos.empresas, 'empresa', 'empresas')}.
+            </p>
+            <p className="mt-1.5 text-apoio text-tinta-2">
+              Sem gráfico por ano: a partir de 2021 entrou uma segunda fonte, e os anos não se
+              comparam.
+            </p>
+          </>
+        )}
+      </QuadroDeTotal>
+    </div>
+  )
+}
 
-      <Secao titulo="Alertas por tipo">
-        <ul className="flex flex-col">
-          {tipos.map((t, i) => (
-            <li key={t.tipo} className="border-b border-linha">
-              <Link
-                to={rotaAlertas(t.tipo)}
-                className="flex items-baseline justify-between gap-4 py-3 no-underline hover:underline"
-              >
-                <span>{t.titulo}</span>
-                <span className="shrink-0 text-tinta-2">
-                  {contar(t.quantidade, 'alerta', 'alertas')}
-                  <span aria-hidden="true" className="ml-4">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Secao>
+function CasosRecentes({ resumo }: { resumo: Resumo }) {
+  const [aberto, setAberto] = useState<string | null>(null)
+  const casos = resumo.casos_recentes
+  return (
+    <Secao titulo="Casos recentes">
+      {casos ? (
+        <div className="overflow-clip rounded-quadro border border-linha bg-papel">
+          <div className="px-4 pt-4 pb-2 lg:px-5">
+            <Cautela>
+              <Link to="/alertas#como-funciona">Entenda</Link>
+            </Cautela>
+          </div>
+          <ListaCasos
+            casos={casos}
+            colunas="resumida"
+            aberto={aberto}
+            aoAlternar={(id) => setAberto(aberto === id ? null : id)}
+            tipos={resumo.alerta_tipos}
+            geradoEm={resumo.gerado_em}
+          />
+        </div>
+      ) : (
+        <DadosEmFalta />
+      )}
+      <p>
+        <Link to="/alertas" className="botao">
+          Ver todos os casos
+        </Link>
+      </p>
+    </Secao>
+  )
+}
 
-      <Secao titulo="Alertas recentes">
-        <ListaAlertas
-          alertas={resumo.alertas_recentes}
-          total={resumo.alertas_recentes.length}
-          tipos={resumo.alerta_tipos}
-          geradoEm={resumo.gerado_em}
-          verTodos={false}
-        />
-        <p>
-          <Link to="/alertas">Ver todos os alertas</Link>
-        </p>
-      </Secao>
-    </>
+function CasosPorMotivo({ resumo }: { resumo: Resumo }) {
+  const tipos = resumo.alerta_tipos.filter((t) => t.casos)
+  if (tipos.length === 0) return null
+  return (
+    <Secao titulo="Casos por motivo">
+      <Reguas
+        rotulo="Casos por motivo"
+        itens={tipos
+          .sort((a, b) => (b.casos ?? 0) - (a.casos ?? 0))
+          .map((t) => ({
+            nome: t.titulo,
+            valor: t.casos ?? 0,
+            escrito: formatarInteiro(t.casos),
+            para: rotaAlertas({ tipo: t.tipo }),
+          }))}
+      />
+    </Secao>
   )
 }
 
@@ -72,11 +121,11 @@ export function Inicio() {
   return (
     <>
       <section data-faixa className="bg-faixa text-faixa-tinta">
-        <div className="largura pt-7 pb-8 md:pt-14 md:pb-16">
+        <div className="largura pt-7 pb-21 md:pt-14 md:pb-28">
           <h1 className="titulo-capa">Para onde vai o dinheiro público</h1>
           <p className="mt-2.5 max-w-[56ch] text-faixa-tinta-2 md:mt-3.5 md:text-[18px]">
-            Gastos de parlamentares, emendas e contratos federais, com alertas automáticos
-            explicados.
+            Veja quanto cada parlamentar gastou, para quem foram as emendas e quem assinou contrato
+            com o governo federal.
           </p>
           <div className="mt-4 max-w-180 md:mt-6">
             <CaixaBusca variante="capa" />
@@ -84,17 +133,23 @@ export function Inicio() {
         </div>
       </section>
       <div className="largura">
-        {resumo.estado === 'carregando' && (
-          <div className="mt-10">
-            <Carregando />
+        {resumo.estado === 'ok' ? (
+          <>
+            <Totais resumo={resumo.dados} />
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_344px] lg:gap-14">
+              <CasosRecentes resumo={resumo.dados} />
+              <CasosPorMotivo resumo={resumo.dados} />
+            </div>
+          </>
+        ) : (
+          <div className="quadro relative -mt-15 md:-mt-16">
+            {resumo.estado === 'carregando' ? (
+              <Carregando />
+            ) : (
+              <AvisoErro erro={resumo.erro} tentarDeNovo={resumo.tentarDeNovo} paginaExiste />
+            )}
           </div>
         )}
-        {resumo.estado === 'erro' && (
-          <div className="mt-10">
-            <AvisoErro erro={resumo.erro} tentarDeNovo={resumo.tentarDeNovo} />
-          </div>
-        )}
-        {resumo.estado === 'ok' && <Conteudo resumo={resumo.dados} />}
       </div>
     </>
   )

@@ -133,7 +133,8 @@ export interface Resumo {
     empresas: number
   }
   alerta_tipos: AlertaTipo[]
-  alertas_recentes: Alerta[]
+  /** arquivo antigo: nenhuma tela lê */
+  alertas_recentes?: Alerta[]
   /** os 10 casos mais recentes da aba `parlamentares` */
   casos_recentes?: Caso[]
   /** cota e emendas de 2016 ao ano em curso, sem buraco; contratos só no total */
@@ -198,7 +199,8 @@ export interface ArquivoParlamentar {
       pago: number
     }[]
   }
-  alertas: Alertas
+  /** campo antigo: nenhuma tela lê */
+  alertas?: Alertas
   casos?: Casos
 }
 
@@ -252,7 +254,8 @@ export interface Empresa {
   }
   licitacoes: { vencidas: number }
   sancoes: Sancao[]
-  alertas: Alertas
+  /** campo antigo: nenhuma tela lê */
+  alertas?: Alertas
   casos?: Casos
 }
 
@@ -331,9 +334,14 @@ export interface SancaoCaso {
   alcance: string | null
 }
 
+export interface DetalheCaso {
+  documentos: DocumentoCaso[]
+  sancoes: SancaoCaso[]
+}
+
 /** casos/detalhe/<xx>.json: os casos cujo `caso_id` começa pelo bloco */
 export interface DetalheCasos {
   esquema: 1
   bloco: string
-  casos: Record<string, { documentos: DocumentoCaso[]; sancoes: SancaoCaso[] }>
+  casos: Record<string, DetalheCaso>
 }

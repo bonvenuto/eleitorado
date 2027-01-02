@@ -15,7 +15,7 @@ describe('caixa de busca', () => {
     const { usuario, caixa } = preparar()
     await usuario.type(caixa, 'ana')
     const lista = await screen.findByRole('list', { name: 'Parlamentares encontrados' })
-    expect(within(lista).getByRole('link', { name: /ANA EXEMPLO/ })).toHaveAttribute(
+    expect(within(lista).getByRole('link', { name: /Ana Exemplo/ })).toHaveAttribute(
       'href',
       '/parlamentar/camara-900001',
     )
@@ -25,12 +25,12 @@ describe('caixa de busca', () => {
     const { usuario, caixa } = preparar()
     await usuario.type(caixa, 'exêmplo')
     const empresas = await screen.findByRole('list', { name: 'Empresas encontradas' })
-    expect(within(empresas).getByRole('link', { name: /EMPRESA EXEMPLO LTDA/ })).toHaveAttribute(
+    expect(within(empresas).getByRole('link', { name: /Empresa Exemplo Ltda/ })).toHaveAttribute(
       'href',
       '/empresa/11222333',
     )
     const parlamentares = screen.getByRole('list', { name: 'Parlamentares encontrados' })
-    expect(within(parlamentares).getByRole('link', { name: /ANA EXEMPLO/ })).toBeInTheDocument()
+    expect(within(parlamentares).getByRole('link', { name: /Ana Exemplo/ })).toBeInTheDocument()
   })
 
   it('filtra por todas as palavras', async () => {
@@ -38,17 +38,17 @@ describe('caixa de busca', () => {
     await usuario.type(caixa, 'empresa exemplo')
     const empresas = await screen.findByRole('list', { name: 'Empresas encontradas' })
     expect(within(empresas).getAllByRole('link').map((l) => l.textContent)).toEqual([
-      expect.stringContaining('EMPRESA EXEMPLO LTDA'),
+      expect.stringContaining('Empresa Exemplo Ltda'),
     ])
   })
 
   it('bloco subdividido: com 3 letras pede mais uma; com 4 mostra o bloco menor', async () => {
     const { usuario, caixa } = preparar()
     await usuario.type(caixa, 'con')
-    expect(await screen.findByRole('link', { name: /CON ENGENHARIA SA/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Con Engenharia SA/ })).toBeInTheDocument()
     expect(screen.getByText(/digite mais uma letra/i)).toBeInTheDocument()
     await usuario.type(caixa, 's')
-    expect(await screen.findByRole('link', { name: /CONSTRUTORA EXEMPLO LTDA/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Construtora Exemplo Ltda/ })).toBeInTheDocument()
     expect(screen.queryByText(/digite mais uma letra/i)).toBeNull()
   })
 
@@ -100,7 +100,7 @@ describe('caixa de busca', () => {
   it('abrir um endereço com ?q= já mostra os resultados', async () => {
     const { caixa } = preparar('/?q=ana')
     expect(caixa).toHaveValue('ana')
-    expect(await screen.findByRole('link', { name: /ANA EXEMPLO/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Ana Exemplo/ })).toBeInTheDocument()
   })
 
   it('voltar da página do parlamentar recupera a busca', async () => {
@@ -108,7 +108,7 @@ describe('caixa de busca', () => {
     await usuario.type(screen.getByRole('searchbox'), 'ana')
     const lista = await screen.findByRole('list', { name: 'Parlamentares encontrados' })
     // clica logo, antes de o endereço ser atualizado pela pausa na digitação
-    await usuario.click(within(lista).getByRole('link', { name: /ANA EXEMPLO/ }))
+    await usuario.click(within(lista).getByRole('link', { name: /Ana Exemplo/ }))
     expect(local()).toBe('/parlamentar/camara-900001')
     voltar()
     expect(local()).toBe('/?q=ana')
@@ -152,7 +152,7 @@ describe('caixa de busca', () => {
     fireEvent.submit(caixa)
     fireEvent.change(caixa, { target: { value: 'anab' } })
     fireEvent.change(caixa, { target: { value: 'ana' } })
-    expect(await screen.findByRole('link', { name: /ANA EXEMPLO/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Ana Exemplo/ })).toBeInTheDocument()
     expect(local()).not.toMatch(/parlamentar/)
   })
 
@@ -169,6 +169,6 @@ describe('caixa de busca', () => {
     expect(await screen.findByText('Busca indisponível no momento.')).toBeInTheDocument()
     servir()
     await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-    expect(await screen.findByRole('link', { name: /ANA EXEMPLO/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Ana Exemplo/ })).toBeInTheDocument()
   })
 })

@@ -1,25 +1,27 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { AVISO_ALERTA, AVISO_HOMONIMO } from '../componentes/Alertas'
 import { REDE, caminhosPedidos, exemplo, servir } from '../teste/exemplos'
 import { renderizarSite } from '../teste/rotas'
 import type { ArquivoParlamentar } from '../tipos'
 
+const indice = () => screen.findByRole('navigation', { name: 'Nesta página' })
+
 describe('página do parlamentar', () => {
-  it('cabeçalho com partido, UF, casa e link oficial', async () => {
+  it('ficha com partido, UF, casa e link oficial', async () => {
     renderizarSite('/parlamentar/camara-900001')
-    expect(await screen.findByRole('heading', { level: 1, name: 'ANA EXEMPLO' })).toBeInTheDocument()
-    expect(screen.getByText('PEX · DF · Câmara dos Deputados')).toBeInTheDocument()
-    expect(screen.getByText('Legislaturas: 56 e 57')).toBeInTheDocument()
-    const oficial = screen.getByRole('link', { name: 'Página oficial na Câmara dos Deputados' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana Exemplo' })).toBeInTheDocument()
+    expect(
+      screen.getByText(/PEX, DF, Câmara dos Deputados\. Legislaturas 56 e 57\./),
+    ).toBeInTheDocument()
+    const oficial = screen.getByRole('link', { name: 'Página oficial' })
     expect(oficial).toHaveAttribute('href', 'https://www.camara.leg.br/deputados/900001')
     expect(oficial).toHaveAttribute('rel', 'noopener noreferrer')
-    await waitFor(() => expect(document.title).toBe('ANA EXEMPLO · Eleitorado'))
+    await waitFor(() => expect(document.title).toBe('Ana Exemplo · Eleitorado'))
   })
 
   it('sem foto no arquivo, sem imagem', async () => {
     renderizarSite('/parlamentar/camara-900001')
-    await screen.findByRole('heading', { level: 1, name: 'ANA EXEMPLO' })
+    await screen.findByRole('heading', { level: 1, name: 'Ana Exemplo' })
     expect(screen.queryByRole('img', { name: /Foto de/ })).toBeNull()
   })
 
@@ -28,62 +30,113 @@ describe('página do parlamentar', () => {
     arquivo.parlamentar.foto = 'http://www.senado.leg.br/senadores/img/fotos-oficiais/senador900002.jpg'
     servir({ 'parlamentar/senado-900002.json': arquivo })
     renderizarSite('/parlamentar/senado-900002')
-    expect(await screen.findByRole('img', { name: 'Foto de JOAO MODELO' })).toHaveAttribute(
+    expect(await screen.findByRole('img', { name: 'Foto de Joao Modelo' })).toHaveAttribute(
       'src',
       'https://www.senado.leg.br/senadores/img/fotos-oficiais/senador900002.jpg',
     )
   })
 
-  it('cota: total, gráficos com tabela e maiores fornecedores', async () => {
+  it('índice da página: cada número leva à sua seção', async () => {
     const { usuario } = renderizarSite('/parlamentar/camara-900001')
+    const nav = within(await indice())
+    expect(nav.getByRole('link', { name: /^Cota usada R\$\s1\.500,00$/ })).toBeInTheDocument()
+    expect(nav.getByRole('link', { name: /^Emendas pagas R\$\s250\smil$/ })).toBeInTheDocument()
+    await usuario.click(nav.getByRole('link', { name: 'Casos de alerta 1' }))
+    expect(screen.getByRole('region', { name: 'Casos de alerta' })).toHaveFocus()
+  })
+
+  it('endereço com a seção: a tela vai até ela quando os dados chegam', async () => {
+    renderizarSite('/parlamentar/camara-900001#emendas')
+    const secao = await screen.findByRole('region', { name: 'Emendas parlamentares' })
+    await waitFor(() => expect(secao).toHaveFocus())
+  })
+
+  it('ano a ano: cota e emendas nos mesmos anos', async () => {
+    const { usuario } = renderizarSite('/parlamentar/camara-900001')
+    const anos = within(await screen.findByRole('region', { name: 'Ano a ano' }))
+    await usuario.click(anos.getByRole('button', { name: 'Ver como tabela' }))
+    const linhas = within(anos.getByRole('table')).getAllByRole('row')
+    expect(linhas).toHaveLength(3)
+    expect(linhas[1]).toHaveTextContent(/2025.*R\$\s300,00.*R\$\s250\.000,00/)
+    expect(linhas[2]).toHaveTextContent(/2026.*R\$\s1\.200,00.*R\$\s0,00/)
+  })
+
+  it('cota: em que foi gasta e quem mais recebeu, com CPF só mascarado e sem link', async () => {
+    renderizarSite('/parlamentar/camara-900001')
     const cota = await screen.findByRole('region', { name: 'Cota parlamentar' })
-    expect(cota).toHaveTextContent('R$ 1.500,00')
-    await usuario.click(within(cota).getByRole('button', { name: 'Ver tabela: Cota por ano' }))
-    expect(within(cota).getByRole('table', { name: 'Cota por ano' })).toHaveTextContent(
-      '2026R$ 1.200,00',
-    )
-    expect(
-      within(cota).getByRole('button', { name: 'Ver tabela: Cota por categoria' }),
-    ).toBeInTheDocument()
-    const fornecedores = within(cota).getByRole('table', { name: 'Maiores fornecedores' })
-    expect(within(fornecedores).getByRole('link', { name: 'EMPRESA EXEMPLO LTDA' })).toHaveAttribute(
+    const categorias = within(cota).getByRole('list', { name: 'Cota por categoria' })
+    expect(categorias).toHaveTextContent('Divulgação da atividade parlamentar')
+    const fornecedores = within(cota).getByRole('list', { name: 'Cota por fornecedor' })
+    expect(within(fornecedores).getByRole('link', { name: 'Empresa Exemplo Ltda' })).toHaveAttribute(
       'href',
       '/empresa/11222333',
     )
-    expect(fornecedores).toHaveTextContent('11.222.333/0001-81')
-    expect(fornecedores).toHaveTextContent('***.456.789-**')
-    expect(fornecedores).toHaveTextContent('MARIA EXEMPLO')
-    expect(within(fornecedores).queryByRole('link', { name: 'MARIA EXEMPLO' })).toBeNull()
+    expect(fornecedores).toHaveTextContent('Maria Exemplo ***.456.789-**, 2 notas')
+    expect(within(fornecedores).queryByRole('link', { name: /Maria/ })).toBeNull()
   })
 
-  it('emendas: total pago, por ano e maiores favorecidos', async () => {
+  it('emendas: total pago e quem recebeu', async () => {
     renderizarSite('/parlamentar/camara-900001')
     const emendas = await screen.findByRole('region', { name: 'Emendas parlamentares' })
     expect(emendas).toHaveTextContent('R$ 250.000,00')
-    expect(
-      within(emendas).getByRole('button', { name: 'Ver tabela: Emendas pagas por ano' }),
-    ).toBeInTheDocument()
-    const favorecidos = within(emendas).getByRole('table', { name: 'Maiores favorecidos' })
-    expect(within(favorecidos).getByRole('link', { name: 'MUNICIPIO DE EXEMPLO' })).toHaveAttribute(
+    expect(within(emendas).getByRole('link', { name: 'Municipio de Exemplo' })).toHaveAttribute(
       'href',
       '/empresa/99888777',
     )
   })
 
-  it('alertas do parlamentar, com o aviso fixo', async () => {
+  it('casos do parlamentar, com a cautela e sem repetir o nome', async () => {
     renderizarSite('/parlamentar/camara-900001')
-    const alertas = await screen.findByRole('region', { name: 'Alertas' })
-    expect(within(within(alertas).getByRole('article')).getByText(AVISO_ALERTA)).toBeInTheDocument()
+    const casos = await screen.findByRole('region', { name: 'Casos de alerta' })
+    expect(casos).toHaveTextContent('Cada caso é um indício a verificar, não uma acusação.')
+    expect(within(casos).getByRole('button', { name: /Empresa Exemplo Ltda/ })).not.toHaveTextContent(
+      'Ana Exemplo',
+    )
+    // um caso só: sem busca nem filtro
+    expect(within(casos).queryByRole('searchbox')).toBeNull()
   })
 
-  it('senador sem cota nem emendas; alerta fraco à parte', async () => {
+  it('mais de 10 casos: busca e filtro; corte nos 200 com link para todos', async () => {
+    const arquivo = exemplo<ArquivoParlamentar>('parlamentar/camara-900001.json')
+    const [caso] = arquivo.casos?.itens ?? []
+    if (!caso) throw new Error('exemplo sem caso')
+    const itens = Array.from({ length: 12 }, (_, i) => ({
+      ...caso,
+      caso_id: `a1${String(i).padStart(10, '0')}`,
+      empresa_nome: i === 7 ? 'OUTRA FIRMA LTDA' : caso.empresa_nome,
+    }))
+    servir({ 'parlamentar/camara-900001.json': { ...arquivo, casos: { total: 250, itens } } })
+    const { usuario } = renderizarSite('/parlamentar/camara-900001')
+    const casos = within(await screen.findByRole('region', { name: 'Casos de alerta' }))
+    expect(casos.getAllByRole('button', { expanded: false })).toHaveLength(12)
+    await usuario.type(casos.getByRole('searchbox'), 'firma')
+    expect(casos.getAllByRole('button', { expanded: false })).toHaveLength(1)
+    expect(casos.getByRole('link', { name: 'Ver todos em Alertas' })).toHaveAttribute(
+      'href',
+      '/alertas?q=ANA+EXEMPLO',
+    )
+  })
+
+  it('senador sem cota nem emendas: "Nenhuma" no índice e seções omitidas', async () => {
     renderizarSite('/parlamentar/senado-900002')
-    expect(await screen.findByText('Nenhuma despesa de cota nos dados.')).toBeInTheDocument()
-    expect(screen.getByText('Nenhuma emenda paga nos dados.')).toBeInTheDocument()
-    expect(screen.getByText('PMO · SP · Senado Federal')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Página oficial no Senado Federal' })).toBeInTheDocument()
-    const grupo = screen.getByRole('region', { name: 'Correspondência fraca' })
-    expect(within(grupo).getByText(AVISO_HOMONIMO)).toBeInTheDocument()
+    const nav = await indice()
+    expect(nav).toHaveTextContent(/Cota usada\s*Nenhuma.*Emendas pagas\s*Nenhuma.*Casos de alerta\s*1/)
+    expect(within(nav).getAllByRole('link')).toHaveLength(1)
+    for (const nome of ['Ano a ano', 'Cota parlamentar', 'Emendas parlamentares']) {
+      expect(screen.queryByRole('region', { name: nome })).toBeNull()
+    }
+    expect(screen.getByRole('button', { name: /Correspondência fraca/ })).toBeInTheDocument()
+  })
+
+  it('dados de antes dos casos: avisa, e não diz "Nenhum"', async () => {
+    const arquivo = exemplo<ArquivoParlamentar>('parlamentar/camara-900001.json')
+    delete arquivo.casos
+    servir({ 'parlamentar/camara-900001.json': arquivo })
+    renderizarSite('/parlamentar/camara-900001')
+    expect(await screen.findByRole('region', { name: 'Casos de alerta' })).toHaveTextContent(
+      'Dados indisponíveis no momento.',
+    )
+    expect(await indice()).not.toHaveTextContent('Nenhum')
   })
 
   it('parlamentar que não está nos dados: 404', async () => {
@@ -103,6 +156,6 @@ describe('página do parlamentar', () => {
     expect(await screen.findByText('Dados indisponíveis no momento.')).toBeInTheDocument()
     servir()
     await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'ANA EXEMPLO' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ana Exemplo' })).toBeInTheDocument()
   })
 })

@@ -5,7 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "esquema", "gerado_em", "dados_ate", "totais", "alerta_tipos", "alertas_recentes", "fontes",
+    "esquema", "gerado_em", "dados_ate", "totais", "alerta_tipos", "fontes",
     "fontes_reduzidas"
   ],
   "properties": {

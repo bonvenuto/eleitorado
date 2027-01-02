@@ -1,23 +1,24 @@
-import { useId, type ReactNode, type Ref } from 'react'
+import { useId, type ReactNode } from 'react'
 
 interface PropsSecao {
   titulo: string
   children: ReactNode
-  /** para levar o foco e a tela ao título */
-  refTitulo?: Ref<HTMLHeadingElement>
+  /** para links levarem à seção (`#id`) */
+  id?: string
 }
 
 /** seção de página: vira região com o nome do título (h2) */
-export function Secao({ titulo, children, refTitulo }: PropsSecao) {
-  const id = useId()
+export function Secao({ titulo, children, id }: PropsSecao) {
+  const idTitulo = useId()
   return (
-    <section aria-labelledby={id} className="mt-10 flex flex-col gap-5 md:mt-14">
-      <h2
-        id={id}
-        ref={refTitulo}
-        tabIndex={refTitulo ? -1 : undefined}
-        className="titulo-secao scroll-mt-6"
-      >
+    <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      aria-labelledby={idTitulo}
+      // a margem de rolagem deixa lugar para o índice preso ao topo (IndiceDaPagina)
+      className="mt-10 flex scroll-mt-24 flex-col gap-5 outline-none md:mt-14"
+    >
+      <h2 id={idTitulo} className="titulo-secao">
         {titulo}
       </h2>
       {children}
@@ -94,15 +95,5 @@ export function Tabela({ titulo, colunas, direita = [], linhas }: PropsTabela) {
         ))}
       </tbody>
     </table>
-  )
-}
-
-/** número em destaque com rótulo */
-export function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
-  return (
-    <div className="quadro flex flex-col gap-1">
-      <dt className="text-apoio text-tinta-2">{rotulo}</dt>
-      <dd className="font-serif text-numero font-semibold">{valor}</dd>
-    </div>
   )
 }
