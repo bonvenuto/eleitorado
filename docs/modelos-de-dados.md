@@ -408,7 +408,11 @@ flowchart LR
 >
 > Senado: o CPF de fornecedor já vem mascarado pela fonte (`CPF_MASCARADO`); `valor_documento` e `valor_glosa` não existem no Senado.
 >
-> Um teste (`cota_reconciliacao`) garante as mesmas linhas e o mesmo valor reembolsado da fonte, por casa e ano.
+> **Sinal do `valor_reembolsado` na Câmara:** despesa é positiva e crédito (passagem devolvida) é negativo. A fonte publica `vlrLiquido` negativo em quase tudo, então o staging normaliza: passagem aérea que não seja `REEMBOLSO` (RPA, SIGEPA, missão oficial) mantém o sinal da fonte; qualquer outra categoria sai em valor absoluto. O valor original fica em `stg_camara__ceap.valor_liquido_fonte`. `valor_documento` continua como publicado, e por isso Correios e telefonia pagos pela própria Câmara (`CODIGO_CAMARA`) aparecem com documento negativo até 2023: não some `valor_documento - valor_glosa`.
+>
+> A Câmara não documenta esse sinal; a regra foi deduzida dos dados e conferida em 2027-01-02 com o total da cota na página de cada deputado (`camara.leg.br/deputados/<id>?ano=<ano>`), ao centavo. Essa página omite meses inteiros em alguns casos (os da legislatura anterior em 2011, 2015, 2019 e 2023, dezembro de 2019 e alguns meses só com créditos), e aí o total dela difere do nosso.
+>
+> Um teste (`cota_reconciliacao`) garante as mesmas linhas e o mesmo valor reembolsado do staging, por casa e ano.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
@@ -430,7 +434,7 @@ flowchart LR
 | `fornecedor_cnpj_raiz` | VARCHAR | Raiz do CNPJ (8 primeiras posições) do fornecedor; nulo para não-CNPJ. |
 | `valor_documento` | DECIMAL(38,2) | Câmara: valor do documento fiscal (R$). |
 | `valor_glosa` | DECIMAL(38,2) | Câmara: valor glosado (R$). |
-| `valor_reembolsado` | DECIMAL(38,2) | Valor efetivamente reembolsado ao parlamentar (R$). |
+| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo só em crédito de passagem aérea. |
 | `numero_documento` | VARCHAR | Número do documento fiscal. |
 | `url_documento` | VARCHAR | Câmara: link para a nota fiscal digitalizada. |
 | `id_documento_origem` | VARCHAR | Identificador do documento na fonte (Câmara: `ideDocumento`; Senado: id da despesa). |
@@ -798,7 +802,7 @@ flowchart LR
 | `nome_beneficiario` | VARCHAR | Nome do parlamentar ou da liderança que recebeu o reembolso. |
 | `data_emissao` | DATE | Data de emissão do documento fiscal. |
 | `categoria_despesa` | VARCHAR | Categoria da despesa de cota. |
-| `valor_reembolsado` | DECIMAL(38,2) | Valor efetivamente reembolsado ao parlamentar (R$). |
+| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo só em crédito de passagem aérea. |
 | `fornecedor_nome` | VARCHAR | Nome do fornecedor (CPFs no texto mascarados). |
 | `fornecedor_documento` | VARCHAR | Documento do fornecedor (CPF sempre mascarado). |
 | `cadastro` | VARCHAR | Cadastro de origem da sanção: `CEIS` ou `CNEP`. |
@@ -834,7 +838,7 @@ flowchart LR
 | `nome_beneficiario` | VARCHAR | Nome do parlamentar ou da liderança que recebeu o reembolso. |
 | `data_emissao` | DATE | Data de emissão do documento fiscal. |
 | `categoria` | VARCHAR | Categoria como publicada pela fonte. |
-| `valor_reembolsado` | DECIMAL(38,2) | Valor efetivamente reembolsado ao parlamentar (R$). |
+| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo só em crédito de passagem aérea. |
 | `fornecedor_nome` | VARCHAR | Nome do fornecedor (CPFs no texto mascarados). |
 | `documento_publicado` | VARCHAR | Documento do fornecedor como pode ser publicado (CPF mascarado). |
 | `motivo` | VARCHAR | `tamanho` (não tem 11 nem 14 posições) ou `digito_verificador`. |
@@ -843,15 +847,16 @@ flowchart LR
 
 #### alerta_emenda_favorecido_sancionado
 
-**Alerta: emenda paga a favorecido sancionado.** Documento de despesa de emenda (empenho, liquidação ou pagamento) a favorecido que tinha sanção vigente na data do documento.
+**Alerta: emenda paga a favorecido sancionado.** Pagamento de emenda a favorecido que tinha sanção vigente na data do pagamento. Empenho e liquidação ficam de fora: vêm com valor zero e repetiriam o mesmo gasto.
 
-- **Grão:** documento de despesa × sanção
+- **Grão:** pagamento × sanção
 - **Chave:** `alerta_id`
 - **Fonte:** `fct_emenda_pagamento` × histórico de sanções
 - **Arquivo:** `marts/alerta_emenda_favorecido_sancionado.parquet`
-- **Volume:** 23.132 linhas, 1,1 MB
+- **Volume:** cerca de 13,4 mil linhas (só a fase de pagamento, contadas em 2027-01-02)
 - **Modelos de origem:** `int_cgu__emendas_pagamentos`, `int_cgu__sancoes_eventos`
 - **Testes:** `not_null(alerta_id)`, `sem_cpf_completo`, `unique(alerta_id)`
+- **Testes unitários:** `alerta_emenda_so_na_fase_de_pagamento`
 
 > O CPF de favorecido já vem mascarado pela fonte, então só pessoas jurídicas cruzam.
 >
@@ -865,9 +870,9 @@ flowchart LR
 | `tipo_correspondencia` | VARCHAR | Como o documento casou com a sanção: `cpf`, `cnpj` (completo) ou `cnpj_raiz` (outra filial). |
 | `emenda_codigo` | VARCHAR | Código da emenda no Portal da Transparência. |
 | `autor_codigo` | VARCHAR | Código do autor da emenda no Portal da Transparência. |
-| `documento_codigo` | VARCHAR | Código do documento de despesa (empenho, liquidação ou pagamento). |
-| `fase_despesa` | VARCHAR | `Empenho`, `Liquidação` ou `Pagamento`. |
-| `data_documento` | DATE | Data do documento de despesa (empenho, liquidação ou pagamento). |
+| `documento_codigo` | VARCHAR | Código do documento de pagamento. |
+| `fase_despesa` | VARCHAR | Sempre `Pagamento`. |
+| `data_documento` | DATE | Data do pagamento. |
 | `valor_pago` | DECIMAL(38,2) | Valor pago (R$). |
 | `favorecido_nome` | VARCHAR | Nome do favorecido (CPFs no texto mascarados). |
 | `favorecido_documento` | VARCHAR | Documento do favorecido (CPF sempre mascarado). |
@@ -1510,7 +1515,7 @@ Views sobre o raw (uma por recurso), que só convertem tipos, padronizam nomes e
 
 | Modelo | Conteúdo | Colunas |
 |---|---|---:|
-| `stg_camara__ceap` | CEAP (arquivos anuais da Câmara): tipos convertidos, documento normalizado, hash da linha. | 24 |
+| `stg_camara__ceap` | CEAP (arquivos anuais da Câmara): tipos convertidos, sinal do reembolso e documento normalizados, hash da linha. | 25 |
 | `stg_camara__deputados` | Deputados por legislatura (snapshot semanal). | 8 |
 | `stg_senado__ceaps` | CEAPS (API do Senado). | 16 |
 | `stg_senado__senadores` | Senadores (snapshot semanal). | 10 |
@@ -1548,6 +1553,7 @@ Views sobre o raw (uma por recurso), que só convertem tipos, padronizam nomes e
 | `valor_documento` | DECIMAL(38,2) |
 | `valor_glosa` | DECIMAL(38,2) |
 | `valor_reembolsado` | DECIMAL(38,2) |
+| `valor_liquido_fonte` | DECIMAL(38,2) |
 | `mes` | BIGINT |
 | `ano` | BIGINT |
 | `passageiro` | VARCHAR |
@@ -1943,11 +1949,12 @@ Toda execução roda os testes do dbt **antes** de publicar; um teste com erro i
 | `accepted_values` | Domínios fechados (`casa`, `cadastro`, `evento`, `fonte`, tipos de documento...). | erro |
 | `relationships` | Chaves estrangeiras (ex.: `parlamentar_id` → `dim_parlamentar`, `uf_sigla` → `dim_uf`). | erro |
 | `sem_cpf_completo` | Nenhuma coluna de texto do mart contém CPF sem máscara (LGPD). | erro |
-| `cota_reconciliacao` | O fato da cota tem as mesmas linhas e o mesmo valor reembolsado da fonte, por casa e ano. | erro |
+| `cota_reconciliacao` | O fato da cota tem as mesmas linhas e o mesmo valor reembolsado do staging, por casa e ano. | erro |
 | `documentos_macros` / `documentos_fonte` | Validação de CPF/CNPJ (inclusive alfanumérico) e leitura dos códigos da fonte. | erro |
 | `fontes_em_atraso_erro` | Recurso do grupo `diario` sem sucesso além do limite de erro da cadência. | erro |
 | `fontes_em_atraso_aviso` | Qualquer recurso (inclusive `receita` e `tse`) sem sucesso além do limite de aviso. | aviso |
 | `fontes_reduzidas_recentes` | Fonte que encolheu nos últimos 7 dias (ver `alerta_fonte_reduzida`). | aviso |
+| `cota_categorias_sumidas` | Categoria da cota da Câmara com peso relevante que some de um ano para o outro (dois anos mais recentes). | aviso |
 | `contratos_pareamento` | Menos da metade dos contratos federais do PNCP (2022 em diante) pareia com o Portal. | aviso |
 | testes unitários | Regras de negócio com dados fictícios (pareamento de contratos, versão vigente, alertas, histórico). | erro |
 
@@ -1961,7 +1968,8 @@ Toda execução roda os testes do dbt **antes** de publicar; um teste com erro i
 - **Erros de digitação nas fontes:** contratos do PNCP com valores impossíveis (centenas de bilhões
   para serviços médicos) e despesas de cota com datas futuras. Ficam como publicados e marcados
   (`valor_suspeito`, `data_emissao_valida`); exclua-os de somas e séries.
-- **Republicação nas fontes:** as fontes reescrevem dados antigos (ex.: a Câmara republicou a CEAP de 2008–2021 em 2026-10-05). O `alerta_fonte_reduzida` registra quando isso diminui o volume.
+- **Republicação nas fontes:** as fontes reescrevem dados antigos. O `alerta_fonte_reduzida` registra quando isso diminui o volume.
+- **Arquivos parciais da CEAP:** às vezes a Câmara publica um arquivo anual incompleto e depois o completa (2008–2021 em 2026-10-05; 2008–2017 em 2026-11-24; 2026 em 2026-12-24 e 2026-12-31). A carga de 2026-12-31 veio sem nenhuma passagem SIGEPA e, pela contagem de linhas, as de 2026 anteriores a 2026-12-22 também. Uma carga parcial fica no ar até a próxima coleta do ano, que é diária no ano corrente e semanal nos anteriores; `cota_categorias_sumidas` e `fontes_reduzidas_recentes` avisam no log.
 - Alertas são **indícios para investigar**, não constatação de irregularidade.
 
 

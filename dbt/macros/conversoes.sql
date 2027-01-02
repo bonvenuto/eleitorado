@@ -28,3 +28,15 @@ try_strptime(nullif({{ texto(coluna) }}, '00000000'), '%Y%m%d')::date
 {% macro numero_rfb(coluna) -%}
 {{ numero("replace(" ~ texto(coluna) ~ ", ',', '.')") }}
 {%- endmacro %}
+
+{#- CEAP da Câmara: reembolso com sinal de despesa (positivo) e de crédito (negativo). A fonte
+    publica `vlrLiquido` negativo em quase toda despesa; só a passagem aérea paga direto pela
+    Câmara (RPA, SIGEPA, missão oficial) vem positiva, com os créditos negativos. Regra deduzida
+    dos dados e conferida com o total da página de cada deputado (docs/modelos-de-dados.md). -#}
+{% macro reembolso_ceap(categoria, liquido) -%}
+if(
+    coalesce({{ categoria }} like 'PASSAGEM AÉREA%' and {{ categoria }} not like '%REEMBOLSO%', false),
+    {{ numero(texto(liquido)) }},
+    abs({{ numero(texto(liquido)) }})
+)
+{%- endmacro %}
