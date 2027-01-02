@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { useRolagem } from '../useRolagem'
 import { FaixaDesatualizada } from './FaixaDesatualizada'
@@ -25,11 +26,16 @@ export function Layout() {
   )
 }
 
-/** páginas de coluna única; o início cuida da própria largura, por causa da capa */
+/** largura e respiro do conteúdo */
+export function Moldura({ children }: { children: ReactNode }) {
+  return <div className="largura pt-7 md:pt-10">{children}</div>
+}
+
+/** páginas de coluna única; início, parlamentar e empresa têm faixas na largura toda */
 export function PaginaComum() {
   return (
-    <div className="largura pt-7 md:pt-10">
+    <Moldura>
       <Outlet />
-    </div>
+    </Moldura>
   )
 }

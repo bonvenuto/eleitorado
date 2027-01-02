@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arquivoAlertas,
   arquivoBuscaEmpresas,
+  arquivoDetalheCaso,
   arquivoEmpresa,
+  arquivoIndiceCasos,
   arquivoParlamentar,
   idDoSlug,
   rotaAlertas,
@@ -26,11 +27,14 @@ describe('caminhos', () => {
     expect(rotaParlamentar('camara:900001')).toBe('/parlamentar/camara-900001')
     expect(rotaEmpresa('11222333')).toBe('/empresa/11222333')
     expect(rotaAlertas()).toBe('/alertas')
-    expect(rotaAlertas('cota_fornecedor_sancionado')).toBe(
+    expect(rotaAlertas({ tipo: 'cota_fornecedor_sancionado', q: '', casa: '' })).toBe(
       '/alertas?tipo=cota_fornecedor_sancionado',
     )
-    expect(rotaAlertas('cota_fornecedor_sancionado', 2)).toBe(
-      '/alertas?tipo=cota_fornecedor_sancionado&pagina=2',
+    expect(rotaAlertas({ aba: 'parlamentares', caso: 'a10000000001' })).toBe(
+      '/alertas?caso=a10000000001',
+    )
+    expect(rotaAlertas({ aba: 'orgaos', q: 'ana & cia', uf: 'DF' })).toBe(
+      '/alertas?aba=orgaos&q=ana+%26+cia&uf=DF',
     )
   })
 
@@ -39,9 +43,8 @@ describe('caminhos', () => {
     expect(arquivoEmpresa('11222333')).toBe('empresa/b_112.json')
     expect(arquivoEmpresa('1AB2C3D4')).toBe('empresa/b_1AB.json')
     expect(arquivoBuscaEmpresas('con')).toBe('busca/empresas/p_con.json')
-    expect(arquivoAlertas('cota_fornecedor_sancionado', 3)).toBe(
-      'alertas/cota_fornecedor_sancionado/3.json',
-    )
+    expect(arquivoIndiceCasos('orgaos')).toBe('casos/indice-orgaos.json')
+    expect(arquivoDetalheCaso('a10000000001')).toBe('casos/detalhe/a1.json')
   })
 
   it('foto: só das casas, sempre em https', () => {

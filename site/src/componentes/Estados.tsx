@@ -9,8 +9,20 @@ export function Carregando() {
   )
 }
 
-export function AvisoErro({ erro, tentarDeNovo }: { erro: ErroDados; tentarDeNovo: () => void }) {
-  if (erro.motivo === 'nao_encontrado') return <NaoEncontrada />
+/** dado que o site já espera, mas o pipeline ainda não publicou */
+export function DadosEmFalta() {
+  return <p className="quadro">Dados indisponíveis no momento.</p>
+}
+
+interface PropsErro {
+  erro: ErroDados
+  tentarDeNovo: () => void
+  /** a página existe de qualquer jeito: um arquivo em falta é falha, não endereço errado */
+  paginaExiste?: boolean
+}
+
+export function AvisoErro({ erro, tentarDeNovo, paginaExiste = false }: PropsErro) {
+  if (erro.motivo === 'nao_encontrado' && !paginaExiste) return <NaoEncontrada />
   if (erro.motivo === 'esquema') {
     return (
       <div role="alert" className="quadro">

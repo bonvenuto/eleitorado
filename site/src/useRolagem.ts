@@ -32,13 +32,29 @@ function voltarPara(y: number, restaurando: RefObject<boolean>): () => void {
   return parar
 }
 
+function irParaSecao(id: string): void {
+  const secao = document.getElementById(id)
+  secao?.scrollIntoView()
+  secao?.focus({ preventScroll: true })
+}
+
+/** para seções que só aparecem depois dos dados: leva a tela à do endereço (`#id`), se for uma delas */
+export function useAncora(...ids: string[]): void {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (ids.includes(hash.slice(1))) irParaSecao(hash.slice(1))
+    // só quando as seções aparecem; depois disso, useRolagem cuida
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
 /**
  * Página nova começa no topo; "voltar" e "avançar" recuperam a posição. O navegador não consegue
  * sozinho porque o conteúdo chega depois da navegação. Mudança só na consulta (`?pagina=`, `?q=`)
  * não rola aqui: quem muda decide.
  */
 export function useRolagem(): void {
-  const { key, pathname, search } = useLocation()
+  const { key, pathname, search, hash } = useLocation()
   const tipo = useNavigationType()
   const endereco = pathname + search
   const entrada = `${key} ${endereco}`
@@ -63,9 +79,17 @@ export function useRolagem(): void {
   useLayoutEffect(() => {
     const antes = anterior.current
     anterior.current = { pathname, endereco }
-    // primeira tela, ou só a âncora mudou ("Pular para o conteúdo")
-    if (!antes || antes.endereco === endereco) return
+    if (!antes) return
+    if (antes.endereco === endereco) {
+      // a mesma página: um link para uma seção dela, ou a volta dele
+      if (tipo === 'POP') {
+        const y = posicoes.get(entrada)
+        return y === undefined ? undefined : voltarPara(y, restaurando)
+      }
+      if (hash) irParaSecao(hash.slice(1))
+      return
+    }
     if (tipo === 'POP') return voltarPara(posicoes.get(entrada) ?? 0, restaurando)
     if (antes.pathname !== pathname) window.scrollTo(0, 0)
-  }, [entrada, endereco, pathname, tipo])
+  }, [entrada, endereco, hash, pathname, tipo])
 }

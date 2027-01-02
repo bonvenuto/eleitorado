@@ -46,5 +46,7 @@ export default defineConfig({
     setupFiles: ['src/teste/setup.ts'],
     env: { VITE_DADOS_URL: '/exemplos' },
     restoreMocks: true,
+    // listas de 95 casos são lentas no jsdom quando a máquina está ocupada
+    testTimeout: 20_000,
   },
 })

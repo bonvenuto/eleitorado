@@ -220,3 +220,112 @@
     background-color: var(--color-alerta);
   }
 }
+
+/*
+ * Linha de um caso de alerta. Até 1024px são duas colunas, com as mesmas informações; daí em diante,
+ * uma linha de tabela. As células vêm de ListaCasos.tsx (`data-celula`).
+ */
+@utility caso-linha {
+  display: grid;
+  width: 100%;
+  min-height: 64px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'empresa valor' 'quem documentos' 'motivo data';
+  gap: 2px 14px;
+  align-items: baseline;
+  padding: 12px 16px;
+  line-height: 1.35;
+
+  & > [data-celula] {
+    min-width: 0;
+  }
+  & > [data-celula='empresa'] {
+    grid-area: empresa;
+  }
+  & > [data-celula='quem'] {
+    grid-area: quem;
+  }
+  & > [data-celula='motivo'] {
+    grid-area: motivo;
+  }
+  & > [data-celula='documentos'] {
+    grid-area: documentos;
+  }
+  & > [data-celula='valor'] {
+    grid-area: valor;
+  }
+  & > [data-celula='data'] {
+    grid-area: data;
+  }
+  & > [data-celula='seta'] {
+    grid-area: seta;
+    display: none;
+    width: 12px;
+    fill: none;
+    stroke: var(--color-tinta-2);
+    stroke-width: 1.8;
+  }
+  & > :is([data-celula='documentos'], [data-celula='valor'], [data-celula='data']) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  & > :is([data-celula='motivo'], [data-celula='documentos'], [data-celula='data']) {
+    color: var(--color-tinta-2);
+    font-size: var(--text-apoio);
+  }
+
+  &[data-colunas='sem-parlamentar'] {
+    grid-template-areas: 'empresa valor' 'motivo documentos' 'motivo data';
+  }
+  &[data-colunas='sem-empresa'] {
+    grid-template-areas: 'quem valor' 'motivo documentos' 'motivo data';
+  }
+
+  @media (width >= 64rem) {
+    align-items: center;
+    gap: 2px 20px;
+    padding-inline: 20px;
+    grid-template-columns:
+      minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 200px) 64px 128px 92px
+      12px;
+    grid-template-areas: 'empresa quem motivo documentos valor data seta';
+
+    & > [data-celula='seta'] {
+      display: block;
+    }
+    & > :is([data-celula='motivo'], [data-celula='documentos']) {
+      color: var(--color-tinta);
+    }
+
+    &[data-colunas='sem-parlamentar'] {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 84px 128px 92px 12px;
+      grid-template-areas: 'empresa motivo documentos valor data seta';
+    }
+    &[data-colunas='sem-empresa'] {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px 128px 92px 12px;
+      grid-template-areas: 'quem motivo documentos valor data seta';
+    }
+    &[data-colunas='resumida'] {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 110px 12px;
+      grid-template-areas: 'empresa quem valor seta' 'motivo quem data seta';
+
+      & > [data-celula='documentos'] {
+        display: none;
+      }
+      & > [data-celula='motivo'] {
+        color: var(--color-tinta-2);
+      }
+    }
+  }
+}
+
+/* os títulos das colunas: mesma grade, sem a altura da linha */
+@utility caso-titulos {
+  min-height: 0;
+  padding-block: 10px;
+
+  & > [data-celula] {
+    color: var(--color-tinta-2);
+    font-size: var(--text-apoio);
+  }
+}

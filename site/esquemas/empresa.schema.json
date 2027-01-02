@@ -19,7 +19,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "cadastro", "cota", "emendas", "contratos", "licitacoes", "sancoes", "alertas"
+        "cadastro", "cota", "emendas", "contratos", "licitacoes", "sancoes"
       ],
       "properties": {
         "cadastro": {

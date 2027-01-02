@@ -1,4 +1,6 @@
 /** Rotas do site e nomes dos arquivos de dados (spec do site, seção 4.2). */
+import type { FiltrosDaPagina } from './casos'
+import type { Aba } from './tipos'
 
 export const PADRAO_DADOS_URL = 'https://pub-e140b10136c94c9eb7cdb0a31fe603f3.r2.dev/site'
 
@@ -28,10 +30,14 @@ export function rotaEmpresa(raiz: string): string {
   return `/empresa/${raiz}`
 }
 
-export function rotaAlertas(tipo?: string, pagina = 1): string {
+/** `/alertas` com os filtros; sem `aba`, a página usa a do tipo */
+export function rotaAlertas(filtros: Partial<FiltrosDaPagina> = {}): string {
   const parametros = new URLSearchParams()
-  if (tipo) parametros.set('tipo', tipo)
-  if (pagina > 1) parametros.set('pagina', String(pagina))
+  const { aba, tipo, q, casa, partido, uf, caso } = filtros
+  if (aba && aba !== 'parlamentares') parametros.set('aba', aba)
+  for (const [nome, valor] of Object.entries({ tipo, q, casa, partido, uf, caso })) {
+    if (valor) parametros.set(nome, valor)
+  }
   const consulta = parametros.toString()
   return consulta ? `/alertas?${consulta}` : '/alertas'
 }
@@ -48,8 +54,12 @@ export function arquivoBuscaEmpresas(prefixo: string): string {
   return `busca/empresas/p_${prefixo}.json`
 }
 
-export function arquivoAlertas(tipo: string, pagina: number): string {
-  return `alertas/${tipo}/${pagina}.json`
+export function arquivoIndiceCasos(aba: Aba): string {
+  return `casos/indice-${aba}.json`
+}
+
+export function arquivoDetalheCaso(casoId: string): string {
+  return `casos/detalhe/${casoId.slice(0, 2)}.json`
 }
 
 /**

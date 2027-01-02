@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   ErroDados,
-  carregarAlertas,
   carregarBuscaEmpresas,
+  carregarDetalheCaso,
   carregarEmpresa,
+  carregarIndiceCasos,
   carregarParlamentar,
   carregarResumo,
   resolverUrlDosDados,
@@ -109,11 +110,16 @@ describe('arquivos de cada tipo', () => {
     expect(caminhosPedidos()).toEqual(['empresa/b_1AB.json'])
   })
 
-  it('bloco de busca e página de alertas', async () => {
+  it('bloco de busca', async () => {
     expect((await carregarBuscaEmpresas('emp')).empresas).toHaveLength(2)
-    expect((await carregarAlertas('cota_fornecedor_sancionado', 1)).total).toBe(1)
     expect(await motivo(carregarBuscaEmpresas('../x'))).toBe('nao_encontrado')
-    expect(await motivo(carregarAlertas('../resumo', 1))).toBe('nao_encontrado')
-    expect(await motivo(carregarAlertas('cota_fornecedor_sancionado', 0))).toBe('nao_encontrado')
+  })
+
+  it('casos: o índice da aba e o detalhe de um caso', async () => {
+    expect((await carregarIndiceCasos('orgaos')).aba).toBe('orgaos')
+    expect((await carregarDetalheCaso('a10000000001')).sancoes).toHaveLength(2)
+    // no bloco certo, mas fora dele
+    expect(await motivo(carregarDetalheCaso('a1ffffffffff'))).toBe('nao_encontrado')
+    expect(await motivo(carregarDetalheCaso('../../resumo'))).toBe('nao_encontrado')
   })
 })

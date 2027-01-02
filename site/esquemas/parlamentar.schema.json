@@ -4,7 +4,7 @@
   "title": "parlamentar/<casa>-<id>.json: cota, emendas e alertas de um parlamentar",
   "type": "object",
   "additionalProperties": false,
-  "required": ["esquema", "parlamentar", "cota", "emendas", "alertas"],
+  "required": ["esquema", "parlamentar", "cota", "emendas"],
   "properties": {
     "esquema": { "$ref": "comum.schema.json#/$defs/esquema" },
     "parlamentar": {

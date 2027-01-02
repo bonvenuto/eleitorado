@@ -74,8 +74,26 @@ O claro é o padrão. O botão do topo muda para o escuro, e o navegador guarda 
 - **`quadro`**: caixa branca com borda fina.
 - **`botao`**: contorno em `marca`. O único botão cheio é o Buscar.
 - **`selo-alerta`**: ponto âmbar antes do texto.
-- **Barras com nome e valor**: nome à esquerda, valor à direita e a barra de 6 px embaixo, na largura
-  toda.
-- **Gráfico por ano** (`GraficoBarras.tsx`): barras em pé, sem eixo. O valor fica escrito em cima da
-  barra; sem espaço, só o maior aparece. O ano em curso sai claro, com contorno, e um texto diz que é
-  parcial. Todo gráfico tem o botão "Ver tabela".
+- **Réguas** (`Reguas.tsx`): nome à esquerda, valor à direita e a barra de 6 px embaixo, na largura
+  toda. Mostra 10 itens; um botão traz o resto.
+- **Barras por ano** (`BarrasPorAno.tsx`): barras em pé, sem eixo de valores. O valor fica escrito em
+  cima da barra; sem espaço, só o maior aparece. O ano em curso sai claro, com contorno, e um texto
+  diz que é parcial. "Ano a ano" (`AnoAAno.tsx`) empilha os gráficos da página sobre os mesmos anos e
+  tem o botão "Ver como tabela"; nos quadros do início (`QuadroDeTotal.tsx`), a tabela existe só para
+  leitor de tela, e o total escrito é a soma das barras.
+- **Cautela** (`Cautela.tsx`): faixa `alerta-fundo` com um ponto âmbar. Acompanha toda lista de casos
+  e, em `/alertas`, fica presa ao topo.
+- **Lista de casos** (`ListaCasos.tsx`): uma linha por caso, em colunas a partir de 1.024 px e em três
+  linhas de texto abaixo disso. Clicar abre o detalhe no lugar, sobre `fundo`. Correspondência fraca
+  sempre aparece em texto.
+- **Linha do tempo** (em `DetalheCaso.tsx`): períodos em `periodo`, documentos em `alerta`, sem
+  números; as datas estão nas listas abaixo dela.
+- **Índice da página** (`IndiceDaPagina.tsx`): os números de parlamentar e empresa, presos ao topo;
+  cada um leva à sua seção, e a atual ganha um traço em `marca`.
+
+## Armadilhas de layout
+
+- Grade com uma coluna no celular leva `grid-cols-1`. Sem isso, um SVG de largura fixa estica a coluna
+  e o conteúdo sai cortado, sem rolagem que denuncie.
+- Tabela só para leitor de tela fica dentro de um `div` com `sr-only`. A classe na própria tabela não
+  a encolhe, e a página ganha rolagem lateral.

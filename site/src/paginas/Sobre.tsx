@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AVISO_ALERTA, AVISO_HOMONIMO, AVISO_RAIZ } from '../componentes/Alertas'
+import { AVISO_ALERTA, AVISO_HOMONIMO, AVISO_RAIZ } from '../casos'
 import { AvisoErro, Carregando } from '../componentes/Estados'
 import { Secao, Subtitulo, Tabela } from '../componentes/Secao'
 import { PADRAO_DADOS_URL } from '../caminhos'
@@ -146,14 +146,15 @@ export function Sobre() {
         </Texto>
         <p className="quadro max-w-3xl">{AVISO_ALERTA}</p>
         <Texto>
-          Alguns alertas têm correspondência fraca e aparecem separados, com um aviso. Isso
-          acontece em dois casos: “{AVISO_HOMONIMO}” e “{AVISO_RAIZ}”
+          Os alertas do mesmo motivo, com a mesma empresa e o mesmo parlamentar ou órgão, formam um
+          caso. A correspondência fraca aparece escrita no caso, e acontece em duas situações:
+          “{AVISO_HOMONIMO}” e “{AVISO_RAIZ}”
         </Texto>
       </Secao>
 
       <Secao titulo="Limitações conhecidas">
         <ul className="flex max-w-3xl list-disc flex-col gap-2 pl-5">
-          <li>Cada fonte tem a sua data; a página inicial mostra até quando vai cada uma.</li>
+          <li>Cada fonte tem a sua data; o rodapé mostra até quando vai cada uma.</li>
           <li>
             Senadores são ligados a empresas só pelo nome, então pode haver homônimos.
             Deputados também são comparados por parte do CPF.

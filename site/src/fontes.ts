@@ -1,30 +1,48 @@
-/** Fonte oficial de cada alerta, para o leitor conferir (spec do site, seção 6). */
-import type { Alerta } from './tipos'
+/** Fonte oficial de cada documento, para o leitor conferir (spec dos alertas por caso, seção 5.3). */
+import type { Caso, DocumentoCaso } from './tipos'
 
 export interface FonteOficial {
+  /** texto do link */
   nome: string
   url: string
 }
 
 const PORTAL = 'https://portaldatransparencia.gov.br'
 
-export function fonteDoAlerta(alerta: Alerta): FonteOficial {
-  const { tipo } = alerta
-  if (tipo.startsWith('cota_')) {
-    return alerta.parlamentar_id?.startsWith('senado:')
-      ? { nome: 'Senado Federal (cota parlamentar)', url: 'https://www6g.senado.leg.br/transparencia/sen/' }
-      : {
-          nome: 'Câmara dos Deputados (cota parlamentar)',
-          url: 'https://www.camara.leg.br/transparencia/gastos-parlamentares',
-        }
+/** endereço exato do documento, se for https num site oficial */
+function enderecoOficial(endereco: string | null): string | null {
+  if (!endereco || !URL.canParse(endereco)) return null
+  const url = new URL(endereco)
+  return url.protocol === 'https:' && /\.(gov|leg)\.br$/.test(url.hostname) ? url.href : null
+}
+
+/** o próprio documento, ou a página de consulta quando a fonte não tem endereço para ele */
+export function fonteDoDocumento(
+  caso: Pick<Caso, 'parlamentar_id' | 'cnpj_raiz'>,
+  { origem, url }: Pick<DocumentoCaso, 'origem' | 'url'>,
+): FonteOficial {
+  const exato = enderecoOficial(url)
+  if (exato) return { nome: origem === 'cota' ? 'Ver a nota' : 'Ver no PNCP', url: exato }
+  switch (origem) {
+    case 'cota':
+      return caso.parlamentar_id?.startsWith('senado:')
+        ? { nome: 'Consulta do Senado', url: 'https://www6g.senado.leg.br/transparencia/sen/' }
+        : {
+            nome: 'Consulta da Câmara',
+            url: 'https://www.camara.leg.br/transparencia/gastos-parlamentares',
+          }
+    case 'emenda':
+      return { nome: 'Consulta de emendas', url: `${PORTAL}/emendas` }
+    case 'contrato':
+      return { nome: 'Consulta de contratos', url: `${PORTAL}/contratos` }
+    case 'licitacao':
+      return { nome: 'Consulta de licitações', url: `${PORTAL}/licitacoes` }
+    default:
+      return {
+        nome: 'Portal da Transparência',
+        url: caso.cnpj_raiz ? `${PORTAL}/busca?termo=${caso.cnpj_raiz}` : PORTAL,
+      }
   }
-  if (tipo.startsWith('emenda_')) return { nome: 'Portal da Transparência (emendas)', url: `${PORTAL}/emendas` }
-  if (tipo.startsWith('contrato_')) return { nome: 'Portal da Transparência (contratos)', url: `${PORTAL}/contratos` }
-  if (tipo.startsWith('licitacao_')) return { nome: 'Portal da Transparência (licitações)', url: `${PORTAL}/licitacoes` }
-  if (alerta.cnpj_raiz) {
-    return { nome: 'Portal da Transparência', url: `${PORTAL}/busca?termo=${alerta.cnpj_raiz}` }
-  }
-  return { nome: 'Portal da Transparência', url: PORTAL }
 }
 
 /** nome de cada recurso do coletor (fontes/*.yaml), para quem não conhece os identificadores */

@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
 import {
   MAXIMO_RESULTADOS,
   analisarConsulta,
@@ -18,6 +18,8 @@ import {
 } from '../busca'
 import { rotaEmpresa, rotaParlamentar } from '../caminhos'
 import { formatarCnpj, formatarInteiro } from '../formato'
+import { nomeDoPartido, nomeLegivel } from '../nomes'
+import { useConsultaNoEndereco } from '../useConsultaNoEndereco'
 import { useDados } from '../useDados'
 
 const CASA = { camara: 'Câmara', senado: 'Senado' } as const
@@ -26,50 +28,10 @@ function Mensagem({ children }: { children: ReactNode }) {
   return <p className="text-tinta-2">{children}</p>
 }
 
-/** pausa na digitação antes de gravar a consulta no endereço */
-const PAUSA_MS = 300
-
 /** no celular, cada resultado tem altura para o dedo */
 const RESULTADO = 'max-md:inline-block max-md:py-2.5'
 
 const juntar = (partes: (string | null)[]) => partes.filter(Boolean).join(' · ')
-
-/**
- * O texto da caixa, guardado em `?q=` para o "voltar" e os links recuperarem a busca. A digitação
- * troca a entrada do histórico em vez de criar outra; `gravar` antecipa a gravação antes de sair.
- */
-function useConsultaNoEndereco() {
-  const navegar = useNavigate()
-  const navegacao = useNavigationType()
-  const { state } = useLocation() as { state: { daBusca?: boolean } | null }
-  const [parametros] = useSearchParams()
-  const q = parametros.get('q') ?? ''
-  const [texto, setTexto] = useState(q)
-  const [qAnterior, setQAnterior] = useState(q)
-  if (q !== qAnterior) {
-    setQAnterior(q)
-    // a mudança veio de fora (voltar, link), não da própria digitação
-    if (navegacao === 'POP' || !state?.daBusca) setTexto(q)
-  }
-
-  function gravar() {
-    const consulta = texto.trim()
-    if (consulta === q) return
-    const novos = new URLSearchParams(parametros)
-    if (consulta) novos.set('q', consulta)
-    else novos.delete('q')
-    void navegar({ search: novos.toString() }, { replace: true, state: { daBusca: true } })
-  }
-
-  useEffect(() => {
-    const espera = setTimeout(gravar, PAUSA_MS)
-    return () => clearTimeout(espera)
-    // só a digitação agenda a gravação
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [texto])
-
-  return { texto, setTexto, gravar }
-}
 
 interface PropsBusca {
   /** `capa`: a grande, sobre a faixa; `pagina`: no meio do texto; `topo`: na barra, com painel */
@@ -201,8 +163,8 @@ function Busca({
               {r.parlamentares.map((p) => (
                 <li key={p.id}>
                   <Link to={rotaParlamentar(p.id)} className={RESULTADO}>
-                    {p.nome ?? p.id}{' '}
-                    <span className="text-tinta-2">{juntar([p.partido, p.uf, CASA[p.casa]])}</span>
+                    {nomeLegivel(p.nome) || p.id}{' '}
+                    <span className="text-tinta-2">{juntar([p.partido && nomeDoPartido(p.partido), p.uf, CASA[p.casa]])}</span>
                   </Link>
                 </li>
               ))}
@@ -222,7 +184,7 @@ function Busca({
               {r.empresas.map((e) => (
                 <li key={e.raiz}>
                   <Link to={rotaEmpresa(e.raiz)} className={RESULTADO}>
-                    {e.nome ?? formatarCnpj(e.raiz)}{' '}
+                    {nomeLegivel(e.nome) || formatarCnpj(e.raiz)}{' '}
                     <span className="text-tinta-2">{juntar([e.uf, e.situacao])}</span>
                   </Link>
                 </li>

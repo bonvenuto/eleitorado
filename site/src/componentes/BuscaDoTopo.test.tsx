@@ -23,7 +23,7 @@ describe('busca do topo', () => {
 
   it('mostra os resultados num painel e não mexe no endereço', async () => {
     const { local } = await procurar('/alertas?tipo=cota_documento_invalido', 'ana')
-    expect(await screen.findByRole('link', { name: /ANA EXEMPLO/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Ana Exemplo/ })).toHaveAttribute(
       'href',
       '/parlamentar/camara-900001',
     )
@@ -39,7 +39,7 @@ describe('busca do topo', () => {
 
   it('abrir um resultado leva à página e limpa a busca', async () => {
     const { usuario, local } = await procurar('/sobre', 'ana')
-    await usuario.click(await screen.findByRole('link', { name: /ANA EXEMPLO/ }))
+    await usuario.click(await screen.findByRole('link', { name: /Ana Exemplo/ }))
     expect(local()).toBe('/parlamentar/camara-900001')
     expect(caixa()).toHaveValue('')
     expect(screen.queryByRole('list', { name: 'Parlamentares encontrados' })).toBeNull()
@@ -55,18 +55,18 @@ describe('busca do topo', () => {
 
   it('Esc fecha o painel e mantém o texto; digitar abre de novo', async () => {
     const { usuario } = await procurar('/sobre', 'ana')
-    await screen.findByRole('link', { name: /ANA EXEMPLO/ })
+    await screen.findByRole('link', { name: /Ana Exemplo/ })
     await usuario.keyboard('{Escape}')
-    expect(screen.queryByRole('link', { name: /ANA EXEMPLO/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Ana Exemplo/ })).toBeNull()
     expect(caixa()).toHaveValue('ana')
     expect(caixa()).toHaveFocus()
     await usuario.type(caixa(), ' exemplo')
-    expect(await screen.findByRole('link', { name: /ANA EXEMPLO/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Ana Exemplo/ })).toBeInTheDocument()
   })
 
   it('Esc com o foco num resultado devolve o foco à caixa', async () => {
     const { usuario } = await procurar('/sobre', 'ana')
-    const link = await screen.findByRole('link', { name: /ANA EXEMPLO/ })
+    const link = await screen.findByRole('link', { name: /Ana Exemplo/ })
     await usuario.tab()
     expect(link).toHaveFocus()
     await usuario.keyboard('{Escape}')
@@ -75,11 +75,11 @@ describe('busca do topo', () => {
 
   it('sair da busca fecha o painel; voltar à caixa abre', async () => {
     await procurar('/sobre', 'ana')
-    await screen.findByRole('link', { name: /ANA EXEMPLO/ })
+    await screen.findByRole('link', { name: /Ana Exemplo/ })
     fireEvent.blur(caixa(), { relatedTarget: screen.getByRole('button', { name: /Tema/ }) })
-    expect(screen.queryByRole('link', { name: /ANA EXEMPLO/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Ana Exemplo/ })).toBeNull()
     fireEvent.focus(caixa())
-    expect(await screen.findByRole('link', { name: /ANA EXEMPLO/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Ana Exemplo/ })).toBeInTheDocument()
   })
 
   it('no celular, a lupa leva ao início com a busca em foco', async () => {

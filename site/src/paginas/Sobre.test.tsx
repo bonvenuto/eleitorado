@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { AVISO_ALERTA } from '../componentes/Alertas'
+import { AVISO_ALERTA } from '../casos'
 import { REDE, exemplo, servir } from '../teste/exemplos'
 import { renderizarSite } from '../teste/rotas'
 import type { Resumo } from '../tipos'
