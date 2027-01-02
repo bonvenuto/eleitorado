@@ -28,6 +28,11 @@ data_fato desc nulls last, alerta_id
 strftime({{ coluna }}, '%d/%m/%Y')
 {%- endmacro %}
 
+{#- Data de hoje; é uma macro para os testes unitários a fixarem. -#}
+{% macro site_hoje() -%}
+current_date
+{%- endmacro %}
+
 {#- Instante em UTC no formato ISO 8601 (`2026-10-07T10:00:00Z`). -#}
 {% macro site_instante(coluna) -%}
 strftime({{ coluna }} at time zone 'UTC', '%Y-%m-%dT%H:%M:%SZ')

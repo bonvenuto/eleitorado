@@ -1,7 +1,7 @@
 -- `resumo.json` (spec do site, seção 4.2): números da capa, tipos de alerta com o texto do seed e a
--- quantidade, os 20 alertas mais recentes de correspondência forte, os 10 casos mais recentes da aba
--- de parlamentares, a situação das fontes e as fontes que encolheram. É o único arquivo com
--- `gerado_em`.
+-- quantidade, os 20 alertas mais recentes de correspondência forte, os 10 casos mais recentes da
+-- aba de parlamentares, a cota e as emendas por ano, a situação das fontes e as fontes que
+-- encolheram. É o único arquivo com `gerado_em`.
 with casos_por_tipo as (
     select tipo, count(*) as casos, sum(documentos)::bigint as documentos
     from {{ ref('site_casos') }}
@@ -39,6 +39,32 @@ casos_recentes as (
     where aba = 'parlamentares' and not fraca and data is not null
     order by {{ site_ordem_casos() }}
     limit 10
+),
+
+-- De 2016 ao ano em curso, sem buraco: antes disso as emendas têm quase nada, e ano futuro é erro
+-- de digitação na fonte.
+por_ano as (
+    select
+        a.ano::integer as ano,
+        coalesce(c.valor, 0) as cota,
+        coalesce(e.valor, 0) as emendas
+    from range(2016, year({{ site_hoje() }}) + 1) as a (ano)
+    left join (
+        select ano, sum(valor) as valor from {{ ref('site_cota') }} group by ano
+    ) as c on c.ano = a.ano
+    left join (
+        select ano, sum(pago) as valor from {{ ref('site_emendas') }} group by ano
+    ) as e on e.ano = a.ano
+),
+
+-- Sem série por ano: a partir de 2021 o valor passa a vir do PNCP, e os anos não se comparam (spec
+-- do redesenho, seção 5.1). 2013 é o início da coleta do Portal da Transparência.
+contratos as (
+    select
+        2013 as desde,
+        coalesce(sum(contratos), 0)::bigint as quantidade,
+        count(distinct cnpj_raiz) as empresas
+    from {{ ref('site_contratos') }}
 )
 
 select
@@ -87,6 +113,14 @@ select
             select coalesce(list({{ site_caso_json() }} order by {{ site_ordem_casos() }}), [])
             from casos_recentes
         ),
+        'series': {
+            'cota': (select list({'ano': ano, 'valor': cota} order by ano) from por_ano),
+            'emendas': (select list({'ano': ano, 'valor': emendas} order by ano) from por_ano),
+            'contratos': (
+                select {'desde': desde, 'quantidade': quantidade, 'empresas': empresas}
+                from contratos
+            )
+        },
         'fontes': (
             select coalesce(
                 list(
@@ -134,4 +168,11 @@ select
     (
         select string_agg(concat_ws(' ', tipo, quantidade, documentos, casos), ', ' order by ordem)
         from tipos
-    ) as totais_por_tipo
+    ) as totais_por_tipo,
+    (
+        select string_agg(
+            concat_ws(' ', ano, cota::double::bigint, emendas::double::bigint), ', ' order by ano
+        )
+        from por_ano
+    ) as series_por_ano,
+    (select concat_ws(' ', desde, quantidade, empresas) from contratos) as series_contratos

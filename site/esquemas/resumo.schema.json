@@ -63,6 +63,25 @@
       "maxItems": 10,
       "items": { "$ref": "comum.schema.json#/$defs/caso" }
     },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cota", "emendas", "contratos"],
+      "properties": {
+        "cota": { "$ref": "#/$defs/serie" },
+        "emendas": { "$ref": "#/$defs/serie" },
+        "contratos": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["desde", "quantidade", "empresas"],
+          "properties": {
+            "desde": { "$ref": "comum.schema.json#/$defs/inteiro" },
+            "quantidade": { "$ref": "comum.schema.json#/$defs/inteiro" },
+            "empresas": { "$ref": "comum.schema.json#/$defs/inteiro" }
+          }
+        }
+      }
+    },
     "fontes": {
       "type": "array",
       "items": {
@@ -98,6 +117,21 @@
           "linhas_depois": { "$ref": "comum.schema.json#/$defs/inteiro_ou_nulo" },
           "variacao_pct": { "$ref": "comum.schema.json#/$defs/valor_ou_nulo" },
           "recusada": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "serie": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ano", "valor"],
+        "properties": {
+          "ano": { "type": "integer", "minimum": 2016 },
+          "valor": { "$ref": "comum.schema.json#/$defs/valor" }
         }
       }
     }

@@ -96,3 +96,54 @@ unit_tests:
     expect:
       rows:
         - {caminho: resumo.json, casos_recentes: c2 c1, totais_por_tipo: 'x 3 2 5, y 0 0 0'}
+
+  - name: resumo_series_por_ano
+    description: >-
+      As séries vão de 2016 ao ano em curso, sem buraco (ano sem valor é zero) e sem ano futuro, que
+      é erro de digitação na fonte. A empresa com contratos em dois órgãos conta uma vez.
+    model: site_arquivos_resumo
+    overrides:
+      macros:
+        site_hoje: "date '2019-03-10'"
+    given:
+      - input: ref('site_alerta_tipos')
+        rows: []
+      - input: ref('site_alertas')
+        rows: []
+      - input: ref('site_casos')
+        rows: []
+      - input: ref('fct_despesa_cota_parlamentar')
+        rows: []
+      - input: ref('fct_emenda_pagamento')
+        rows: []
+      - input: ref('fct_contrato_federal')
+        rows: []
+      - input: ref('dim_empresa')
+        rows: []
+      - input: ref('dim_parlamentar')
+        rows: []
+      - input: ref('site_cota')
+        rows:
+          - {parlamentar_id: 'camara:1', ano: 2015, valor: 5}
+          - {parlamentar_id: 'camara:1', ano: 2016, valor: 10}
+          - {parlamentar_id: 'camara:2', ano: 2016, valor: 20}
+          - {parlamentar_id: 'camara:1', ano: 2018, valor: -3}
+      - input: ref('site_emendas')
+        rows:
+          - {autor_codigo: a, ano: 2017, pago: 7}
+          - {autor_codigo: a, ano: 2019, pago: 8}
+          - {autor_codigo: a, ano: 2020, pago: 9}
+      - input: ref('site_contratos')
+        rows:
+          - {cnpj_raiz: '11222333', orgao_nome: A, valor: 1, contratos: 2}
+          - {cnpj_raiz: '11222333', orgao_nome: B, valor: 1, contratos: 3}
+          - {cnpj_raiz: '44555666', orgao_nome: A, valor: 1, contratos: 1}
+      - input: ref('monitor_fontes')
+        rows: []
+      - input: ref('alerta_fonte_reduzida')
+        rows: []
+    expect:
+      rows:
+        - caminho: resumo.json
+          series_por_ano: '2016 30 0, 2017 0 7, 2018 -3 0, 2019 0 8'
+          series_contratos: '2013 6 2'

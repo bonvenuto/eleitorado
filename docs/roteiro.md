@@ -127,4 +127,5 @@ e decidir se o job `site` do CI entra no ruleset da `main`.
 - [ ] **Redesenho do site** (tema claro, tipografia, início, busca em todas as páginas e
   parlamentares por estado): spec em
   `docs/superpowers/specs/2027-01-02-redesenho-do-site-design.md`, aprovada. Sai junto
-  com as telas dos alertas por caso.
+  com as telas dos alertas por caso. Séries do resumo no plano 13
+  (`docs/superpowers/plans/2027-01-02-plano-13-series-do-resumo.md`).
