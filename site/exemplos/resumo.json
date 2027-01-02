@@ -145,7 +145,17 @@
       "coletada_em": "2026-10-05T11:00:00Z",
       "linhas_antes": 1000,
       "linhas_depois": 850,
-      "variacao_pct": -15.0
+      "variacao_pct": -15.0,
+      "recusada": false
+    },
+    {
+      "recurso_id": "camara.cota",
+      "competencia": "2026",
+      "coletada_em": "2026-10-04T11:00:00Z",
+      "linhas_antes": 2000,
+      "linhas_depois": 1500,
+      "variacao_pct": -25.0,
+      "recusada": true
     }
   ]
 }

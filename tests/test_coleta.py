@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
 
 import httpx
+import pytest
 
 from coletor.coleta import coletar, recarregar
 from coletor.competencias import Competencia
@@ -297,3 +298,100 @@ def test_recorte_da_receita_carrega_na_particao_mensal_sem_expirar(
     particionamento = warehouse.particionamentos["raw/rfb/empresas"]
     assert (particionamento.granularidade, particionamento.expiracao_dias) == ("MONTH", None)
     assert registro.parametros["arquivos"][0]["linhas_mantidas"] == 1
+
+
+def _ano(respx_mock, linhas: int, ano: int = 2026):
+    conteudo = '"A"\n' + "".join(f'"{linhas}-{i}"\n' for i in range(linhas))
+    respx_mock.get(f"https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip").mock(
+        return_value=httpx.Response(200, content=zip_com({f"Ano-{ano}.csv": conteudo.encode()}))
+    )
+
+
+def _coletar_ano(respx_mock, deps, historico, linhas, ano=2026, rc=None, **opcoes):
+    _ano(respx_mock, linhas, ano)
+    registro = coletar(
+        rc or _ceap(), Competencia.de_ano(ano), historico, deps, f"exec-{linhas}", **opcoes
+    )
+    historico.registrar(registro)
+    return registro
+
+
+def test_carga_que_encolhe_demais_e_recusada_e_a_anterior_fica(
+    respx_mock, deps, warehouse, armazenamento
+):
+    historico = HistoricoColetas()
+    _coletar_ano(respx_mock, deps, historico, 1000)
+    recusada = _coletar_ano(respx_mock, deps, historico, 900)
+    assert recusada.status == "recusada"
+    assert recusada.linhas == 900
+    assert "900 linhas contra 1000" in recusada.erro
+    assert recusada.arquivo_carga is None
+    assert warehouse.particoes[("raw/camara/ceap", "2026")].num_rows == 1000
+    # o original recusado fica arquivado, para comparar
+    assert recusada.arquivo_original.removeprefix("gs://bucket-teste/") in armazenamento.objetos
+    # a recusa não vira referência nem sucesso: a próxima coleta compara com a carga boa
+    assert _coletar_ano(respx_mock, deps, historico, 850).status == "recusada"
+    assert _coletar_ano(respx_mock, deps, historico, 1001).status == "carregada"
+
+
+@pytest.mark.parametrize(
+    ("antes", "depois", "status"),
+    [
+        (1000, 901, "carregada"),  # queda menor que 10%
+        (1000, 900, "recusada"),
+        (100, 81, "carregada"),  # menos de 20 linhas: ruído de dia pequeno
+        (100, 80, "recusada"),
+        (30, 0, "recusada"),
+        (0, 50, "carregada"),
+    ],
+)
+def test_bordas_da_recusa(respx_mock, deps, antes, depois, status):
+    historico = HistoricoColetas()
+    _coletar_ano(respx_mock, deps, historico, antes)
+    assert _coletar_ano(respx_mock, deps, historico, depois).status == status
+
+
+def test_queda_aceita_a_mao_substitui_a_particao_e_vira_referencia(respx_mock, deps, warehouse):
+    historico = HistoricoColetas()
+    _coletar_ano(respx_mock, deps, historico, 1000)
+    aceita = _coletar_ano(respx_mock, deps, historico, 500, aceitar_queda=True)
+    assert aceita.status == "carregada"
+    assert warehouse.particoes[("raw/camara/ceap", "2026")].num_rows == 500
+    assert _coletar_ano(respx_mock, deps, historico, 501).status == "carregada"
+
+
+def test_forcar_nao_aceita_a_queda(respx_mock, deps):
+    historico = HistoricoColetas()
+    _coletar_ano(respx_mock, deps, historico, 1000)
+    assert _coletar_ano(respx_mock, deps, historico, 500, forcar=True).status == "recusada"
+
+
+def test_ano_menor_que_o_anterior_nao_e_queda(respx_mock, deps):
+    historico = HistoricoColetas()
+    _coletar_ano(respx_mock, deps, historico, 1000, ano=2026)
+    assert _coletar_ano(respx_mock, deps, historico, 100, ano=2027).status == "carregada"
+
+
+def test_recurso_com_janela_movel_nao_recusa(respx_mock, deps):
+    rc = _ceap()
+    livre = RecursoCompleto("camara", rc.recurso.model_copy(update={"recusar_queda": False}))
+    historico = HistoricoColetas()
+    _coletar_ano(respx_mock, deps, historico, 1000, rc=livre)
+    assert _coletar_ano(respx_mock, deps, historico, 500, rc=livre).status == "carregada"
+
+
+def test_snapshot_compara_com_o_snapshot_anterior(respx_mock, deps):
+    _mock_cnep(respx_mock)
+    historico = HistoricoColetas(
+        {
+            ("cgu.cnep", "2026-09-30"): Sucesso(
+                datetime(2026, 9, 30, tzinfo=UTC), "x", date(2026, 9, 30), None, 2
+            ),
+            ("cgu.cnep", "2026-10-01"): Sucesso(
+                datetime(2026, 10, 1, tzinfo=UTC), "y", date(2026, 10, 1), None, 100
+            ),
+        }
+    )
+    registro = coletar(CNEP, None, historico, deps, "exec-1")
+    assert registro.status == "recusada"
+    assert "2 linhas contra 100" in registro.erro

@@ -66,6 +66,8 @@ export interface FonteReduzida {
   linhas_antes: number | null
   linhas_depois: number | null
   variacao_pct: number | null
+  /** o coletor recusou a carga: o site continua com os dados da anterior */
+  recusada: boolean
 }
 
 /** resumo.json */

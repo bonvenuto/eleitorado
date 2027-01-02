@@ -37,5 +37,32 @@ unit_tests:
           - {recurso_id: cgu.cnep, publicacao: snapshot}
     expect:
       rows:
-        - {coleta_id: a3, coleta_id_antes: a1, recurso_id: camara.ceap, competencia: '2009', linhas_antes: 265197, linhas_depois: 187332}
-        - {coleta_id: d3, coleta_id_antes: d1, recurso_id: cgu.ceis, competencia: '2026-10-03', linhas_antes: 23739, linhas_depois: 10000}
+        - {coleta_id: a3, coleta_id_antes: a1, recurso_id: camara.ceap, competencia: '2009', linhas_antes: 265197, linhas_depois: 187332, carga_recusada: false}
+        - {coleta_id: d3, coleta_id_antes: d1, recurso_id: cgu.ceis, competencia: '2026-10-03', linhas_antes: 23739, linhas_depois: 10000, carga_recusada: false}
+
+  - name: fonte_reduzida_mostra_a_carga_recusada_uma_vez
+    description: >
+      A carga recusada entra marcada e não vira referência: a seguinte compara com a que valeu. O
+      mesmo arquivo recusado em dias seguidos aparece uma vez; outro conteúdo é outro registro; e
+      a queda aceita à mão depois aparece como carga.
+    model: alerta_fonte_reduzida
+    given:
+      - input: ref('stg_meta__coletas')
+        rows:
+          - {coleta_id: a1, recurso_id: camara.ceap, competencia: '2026', destino: raw, status: carregada, sha256_conteudo: s1, linhas: 186607, finalizada_em: '2026-12-30 18:00:00'}
+          - {coleta_id: a2, recurso_id: camara.ceap, competencia: '2026', destino: raw, status: recusada, sha256_conteudo: s2, linhas: 141563, finalizada_em: '2026-12-31 18:00:00'}
+          - {coleta_id: a3, recurso_id: camara.ceap, competencia: '2026', destino: raw, status: recusada, sha256_conteudo: s2, linhas: 141563, finalizada_em: '2027-01-01 18:00:00'}
+          - {coleta_id: a4, recurso_id: camara.ceap, competencia: '2026', destino: raw, status: recusada, sha256_conteudo: s3, linhas: 141600, finalizada_em: '2027-01-02 18:00:00'}
+          - {coleta_id: a5, recurso_id: camara.ceap, competencia: '2026', destino: raw, status: carregada, sha256_conteudo: s4, linhas: 180000, finalizada_em: '2027-01-03 18:00:00'}
+          - {coleta_id: b1, recurso_id: camara.ceap, competencia: '2025', destino: raw, status: carregada, sha256_conteudo: t1, linhas: 1000, finalizada_em: '2026-12-30 18:00:00'}
+          - {coleta_id: b2, recurso_id: camara.ceap, competencia: '2025', destino: raw, status: recusada, sha256_conteudo: t2, linhas: 500, finalizada_em: '2026-12-31 18:00:00'}
+          - {coleta_id: b3, recurso_id: camara.ceap, competencia: '2025', destino: raw, status: carregada, sha256_conteudo: t2, linhas: 500, finalizada_em: '2027-01-01 18:00:00'}
+      - input: ref('stg_meta__fontes')
+        rows:
+          - {recurso_id: camara.ceap, publicacao: por_competencia}
+    expect:
+      rows:
+        - {coleta_id: a2, coleta_id_antes: a1, linhas_antes: 186607, linhas_depois: 141563, carga_recusada: true}
+        - {coleta_id: a4, coleta_id_antes: a1, linhas_antes: 186607, linhas_depois: 141600, carga_recusada: true}
+        - {coleta_id: b2, coleta_id_antes: b1, linhas_antes: 1000, linhas_depois: 500, carga_recusada: true}
+        - {coleta_id: b3, coleta_id_antes: b1, linhas_antes: 1000, linhas_depois: 500, carga_recusada: false}

@@ -29,3 +29,20 @@ unit_tests:
         - {recurso_id: cgu.ceis, grupo: diario, ultima_coleta: '2026-10-04 10:00:00', ultimo_sucesso: '2026-10-03 10:01:00', status_ultima_coleta: falha, limite_aviso_horas: 30, limite_erro_horas: 54}
         - {recurso_id: cgu.cnep, grupo: diario, ultima_coleta: null, ultimo_sucesso: null, status_ultima_coleta: null, limite_aviso_horas: 192, limite_erro_horas: 240}
         - {recurso_id: rfb.empresas, grupo: receita, ultima_coleta: null, ultimo_sucesso: null, status_ultima_coleta: null, limite_aviso_horas: 840, limite_erro_horas: 960}
+
+  - name: monitor_recusa_nao_conta_como_sucesso
+    description: >
+      Carga recusada não renova o último sucesso (os dados são os da carga anterior), mas fica
+      registrada para o teste de atraso não travar a publicação.
+    model: monitor_fontes
+    given:
+      - input: ref('stg_meta__coletas')
+        rows:
+          - {recurso_id: cgu.ceis, destino: raw, status: carregada, linhas: 100, iniciada_em: '2026-10-03 10:00:00', finalizada_em: '2026-10-03 10:01:00'}
+          - {recurso_id: cgu.ceis, destino: raw, status: recusada, linhas: 50, iniciada_em: '2026-10-04 10:00:00', finalizada_em: '2026-10-04 10:01:00'}
+      - input: ref('stg_meta__fontes')
+        rows:
+          - {recurso_id: cgu.ceis, grupo: diario, cadencia_corrente: diaria}
+    expect:
+      rows:
+        - {recurso_id: cgu.ceis, ultimo_sucesso: '2026-10-03 10:01:00', ultima_recusa: '2026-10-04 10:01:00', status_ultima_coleta: recusada, linhas_ultima_carga: 100}

@@ -44,6 +44,11 @@ GRUPOS = ("diario", "receita", "tse")
 AJUDA_GRUPO = "grupo de recursos quando --recursos não é dado (padrão: diario)"
 
 
+AJUDA_ACEITAR_QUEDA = (
+    "cargas que podem encolher, separadas por vírgula: <recurso> ou <recurso>:<competência>"
+)
+
+
 class ErroUso(Exception):
     """Uso incorreto da CLI; sai com código 2."""
 
@@ -63,6 +68,7 @@ def _parser() -> argparse.ArgumentParser:
     executar.add_argument("--recursos", help="ids separados por vírgula (padrão: todos)")
     executar.add_argument("--forcar", action="store_true", help="ignora a deduplicação por hash")
     executar.add_argument("--grupo", choices=GRUPOS, default="diario", help=AJUDA_GRUPO)
+    executar.add_argument("--aceitar-queda", default="", help=AJUDA_ACEITAR_QUEDA)
 
     coletar = sub.add_parser("coletar", help="coleta manual e backfill de um recurso")
     coletar.add_argument("recurso")
@@ -71,10 +77,16 @@ def _parser() -> argparse.ArgumentParser:
     grupo.add_argument("--de", type=int, help="primeiro ano do intervalo")
     coletar.add_argument("--ate", type=int, help="último ano do intervalo (padrão: ano atual)")
     coletar.add_argument("--forcar", action="store_true")
+    coletar.add_argument(
+        "--aceitar-queda",
+        action="store_true",
+        help="carrega mesmo com muito menos linhas que a carga anterior",
+    )
 
     pipeline = sub.add_parser("pipeline", help="coleta o que está vencido e roda o dbt build")
     pipeline.add_argument("--recursos", help="ids separados por vírgula (padrão: todos)")
     pipeline.add_argument("--grupo", choices=GRUPOS, default="diario", help=AJUDA_GRUPO)
+    pipeline.add_argument("--aceitar-queda", default="", help=AJUDA_ACEITAR_QUEDA)
     pipeline.add_argument("--selecao-tse", type=Path, help="JSON do vetor candidato explicito")
 
     estado = sub.add_parser("estado", help="sincroniza o lago local com o bucket privado")
@@ -118,13 +130,14 @@ def _rodar_tarefas(
     forcar: bool,
     dbt: Callable[[], ResultadoDbt] | None = None,
     dbt_com_coleta_falha: bool = True,
+    aceitar_queda: frozenset[str] = frozenset(),
 ) -> int:
     """Roda as coletas e, se pedido, o dbt; a execução é sempre registrada."""
     execucao_id = str(uuid.uuid4())
     resumo = ResumoColetas()
     resultado_dbt: ResultadoDbt | None = None
     try:
-        resumo = rodar(tarefas, historico, deps, repo, execucao_id, forcar)
+        resumo = rodar(tarefas, historico, deps, repo, execucao_id, forcar, aceitar_queda)
     except Exception:
         log.exception("coletas interrompidas")
         resumo.contar("falha")
@@ -165,15 +178,25 @@ def _recursos(args: argparse.Namespace, manifesto: Manifesto) -> list:
     return [rc for rc in manifesto.todos() if rc.recurso.grupo == args.grupo]
 
 
+def _aceitar_queda(args: argparse.Namespace, manifesto: Manifesto) -> frozenset[str]:
+    alvos = frozenset(item.strip() for item in args.aceitar_queda.split(",") if item.strip())
+    for alvo in alvos:
+        manifesto.obter(alvo.partition(":")[0])  # recurso desconhecido é erro de uso
+    return alvos
+
+
 def _executar(
     args: argparse.Namespace, manifesto: Manifesto, deps: Dependencias, repo: RepositorioMeta
 ) -> int:
+    aceitar_queda = _aceitar_queda(args, manifesto)
     inicio = deps.agora()
     repo.publicar_fontes(manifesto, inicio)
     historico = repo.carregar_historico()
     tarefas = tarefas_pendentes(_recursos(args, manifesto), historico, data_brasilia(inicio))
     log.info("%d tarefa(s) pendente(s)", len(tarefas))
-    return _rodar_tarefas(tarefas, historico, deps, repo, inicio, args.forcar)
+    return _rodar_tarefas(
+        tarefas, historico, deps, repo, inicio, args.forcar, aceitar_queda=aceitar_queda
+    )
 
 
 def _pipeline(
@@ -188,6 +211,7 @@ def _pipeline(
     from coletor.tse.pipeline import preparar_e_promover_tse
 
     recursos = _recursos(args, manifesto)
+    aceitar_queda = _aceitar_queda(args, manifesto)
     selecao = None
     if args.selecao_tse:
         if any(rc.orgao != "tse" for rc in recursos) or args.grupo != "tse":
@@ -251,7 +275,15 @@ def _pipeline(
             )
 
     return _rodar_tarefas(
-        tarefas, historico, deps, repo, inicio, False, dbt=dbt, dbt_com_coleta_falha=selecao is None
+        tarefas,
+        historico,
+        deps,
+        repo,
+        inicio,
+        False,
+        dbt=dbt,
+        dbt_com_coleta_falha=selecao is None,
+        aceitar_queda=aceitar_queda,
     )
 
 
@@ -297,7 +329,15 @@ def _coletar(
             raise ErroUso(f"{rc.id}: informe --competencia ou --de/--ate")
         tarefas = [Tarefa(rc, competencia) for competencia in alvos]
     historico = repo.carregar_historico()
-    return _rodar_tarefas(tarefas, historico, deps, repo, inicio, args.forcar)
+    return _rodar_tarefas(
+        tarefas,
+        historico,
+        deps,
+        repo,
+        inicio,
+        args.forcar,
+        aceitar_queda=frozenset({rc.id} if args.aceitar_queda else ()),
+    )
 
 
 def _estado(args: argparse.Namespace, deps: Dependencias) -> int:

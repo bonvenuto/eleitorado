@@ -27,6 +27,7 @@ recursos:
       com citação da fonte.
     adaptador: api_json
     url: https://www.pncp.gov.br/api/consulta/v1/contratos/atualizacao
+    recusar_queda: false # janela de 7 dias: feriado e fim de semana derrubam mais de 10%
     parametros: {dataInicial: "{semana_passada}", dataFinal: "{ontem}", tamanhoPagina: 500}
     publicacao: snapshot
     competencia: {tipo: data_coleta}

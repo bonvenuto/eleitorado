@@ -2,6 +2,7 @@ import json
 from datetime import UTC, date, datetime
 
 from coletor.competencias import Competencia
+from coletor.lago import LagoWarehouse
 from coletor.manifesto import RecursoCompleto
 from coletor.meta import (
     SQL_HISTORICO,
@@ -66,6 +67,15 @@ def test_registrar_sem_alteracao_mantem_as_colunas_da_ultima_carga():
     assert historico.colunas_referencia("camara.ceap", Competencia.de_ano(2026)) == [["A", "a"]]
 
 
+def test_registrar_sem_alteracao_ou_recusada_mantem_as_linhas_da_ultima_carga():
+    historico = HistoricoColetas()
+    for status, linhas in [("carregada", 100), ("sem_alteracao", None), ("recusada", 40)]:
+        registro = _registro(status)
+        registro.linhas = linhas
+        historico.registrar(registro)
+    assert historico.linhas_referencia(_ceap(), Competencia.de_ano(2026)) == 100
+
+
 def test_linha_de_coleta_serializa_json_e_datas():
     registro = _registro("carregada", [["A", "a"]])
     registro.parametros = {"x": 1}
@@ -86,11 +96,29 @@ def test_historico_e_montado_a_partir_da_consulta(warehouse):
             "finalizada_em": _instante(HOJE),
             "sha256_conteudo": "abc",
             "colunas": '[["A", "a"]]',
+            "linhas": 7,
         }
     ]
     historico = RepositorioMeta(warehouse).carregar_historico()
     assert historico.ultimo_sha("camara.ceap", "2025") == "abc"
     assert historico.ultima_data_sucesso("camara.ceap") == HOJE
+    assert historico.linhas_referencia(_ceap(), Competencia.de_ano(2025)) == 7
+
+
+def test_linhas_de_referencia_vem_da_ultima_carga_no_lago(tmp_path):
+    repositorio = RepositorioMeta(LagoWarehouse(tmp_path, HOJE))
+    repositorio.preparar()
+    for dia, status, linhas in [
+        (1, "carregada", 100),
+        (2, "sem_alteracao", None),
+        (3, "recusada", 40),
+    ]:
+        registro = _registro(status)
+        registro.linhas = linhas
+        repositorio.registrar_coleta(registro.finalizar(status, _instante(date(2026, 10, dia))))
+    historico = repositorio.carregar_historico()
+    assert historico.linhas_referencia(_ceap(), Competencia.de_ano(2026)) == 100
+    assert historico.ultima_data_sucesso("camara.ceap") == date(2026, 10, 2)
 
 
 def test_recarga_no_raw_passa_a_ser_a_referencia_de_deduplicacao():

@@ -88,6 +88,8 @@ class Recurso(_Modelo):
     registros: str | None = None
     pausa_segundos: float = 0  # antes de cada coleta: fontes com proteção anti-robô
     limite_por_execucao: int | None = None  # competências por execução (carga histórica parcelada)
+    # carga bem menor que a anterior é recusada (coleta.py); desligue em janelas móveis, que variam
+    recusar_queda: bool = True
     acesso: Literal["publico"] = "publico"
     # "receita": coletado pelo workflow mensal da Receita, fora do pipeline diário
     grupo: Literal["diario", "receita", "tse"] = "diario"

@@ -9,6 +9,10 @@ on:
         description: "refazer os históricos a partir dos originais (primeira carga)"
         type: boolean
         default: false
+      aceitar_queda:
+        description: "cargas recusadas a aceitar, como camara.ceap:2026 (separe por vírgula)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -81,9 +85,11 @@ jobs:
       - name: coleta e dbt
         id: pipeline
         # 0: tudo certo; 3: só coletas falharam (o dbt passou e os marts podem ser publicados)
+        env:
+          ACEITAR_QUEDA: ${{ inputs.aceitar_queda }}
         run: |
           set +e
-          uv run coletor pipeline
+          uv run coletor pipeline --aceitar-queda "$ACEITAR_QUEDA"
           codigo=$?
           echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
           exit $codigo
