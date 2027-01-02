@@ -1,7 +1,6 @@
 # Alertas por caso: lista, busca e detalhe
 
-**Estado:** rascunho de 2027-01-02, à espera de aprovação. As decisões da seção 2 são do usuário
-(entrevista de 2027-01-02); as da seção 10 estão em aberto.
+**Estado:** aprovada pelo usuário em 2027-01-02. Falta uma conferência manual (seção 10).
 
 Substitui, na spec `2026-10-07-site-publico-design.md`, o arquivo `alertas/<tipo>/<n>.json` (4.2), o
 uso do formato comum de alerta nas telas (4.3) e a "Cautela nos alertas" (6). O resto continua
@@ -298,17 +297,17 @@ vazia.
 5. Conferência manual: 5 casos de cada tipo contra os marts e um link oficial de cada linha de 5.3.
    Testar também Safari, Firefox e um leitor de tela.
 
-## 10. Em aberto
+## 10. Propostas aprovadas com a spec
 
-Propostas desta spec que o usuário ainda não confirmou:
+1. **Link direto para o PDF da nota** da Câmara, sem copiar o arquivo. É publicação oficial, mas a
+   nota pode trazer dados de terceiros.
+2. **"Caso"** é a palavra usada nas telas.
+3. **Nomes em maiúsculas** convertidos só na exibição.
+4. **Início com 10 casos da aba Parlamentares**, em vez de 20 alertas de qualquer tipo.
+5. **Barra de "empresa irregular" e "empresa aberta"** na linha do tempo, além das sanções.
 
-1. **Link direto para o PDF da nota** da Câmara. É publicação oficial, mas a nota pode trazer dados
-   de terceiros. Proposta: usar o link, sem copiar o arquivo.
-2. **Endereço dos pagamentos no Portal da Transparência:** depende da conferência de 5.3.
-3. **A palavra "caso".** Alternativas: "ocorrência" e "vínculo".
-4. **Nomes em maiúsculas** convertidos só na exibição.
-5. **Início com 10 casos da aba Parlamentares**, em vez de 20 alertas de qualquer tipo.
-6. **Barra de "empresa irregular" e "empresa aberta"** na linha do tempo, além das sanções.
+**Pendente:** o endereço dos pagamentos no Portal da Transparência depende da conferência de 5.3.
+Até lá, vale a página de consulta.
 
 ## 11. Fora
 
