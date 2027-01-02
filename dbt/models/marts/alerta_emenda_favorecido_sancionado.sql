@@ -1,13 +1,14 @@
 -- Pagamento de emenda a favorecido que tinha sanção vigente na data do pagamento. O CPF de
--- favorecido já vem mascarado pela fonte, então só pessoas jurídicas cruzam. Só a fase de pagamento:
--- empenho e liquidação vêm com valor zero e repetiriam o mesmo gasto. Indício para investigar.
+-- favorecido já vem mascarado pela fonte, então só pessoas jurídicas cruzam. Ficam de
+-- fora empenho e liquidação (vêm com valor zero e repetiriam o mesmo gasto) e estornos (valor
+-- negativo). Indício para investigar.
 with pagamentos as (
     select
         *,
         {{ chave_correspondencia('favorecido_tipo_documento', 'favorecido_documento') }} as chave
     from {{ ref('int_cgu__emendas_pagamentos') }}
     where favorecido_documento_valido and data_documento is not null
-        and fase_despesa = 'Pagamento'
+        and fase_despesa = 'Pagamento' and valor_pago > 0
 ),
 
 sancoes as (

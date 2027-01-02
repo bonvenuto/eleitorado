@@ -35,7 +35,8 @@ unit_tests:
               (8, 'COMPLEMENTAÇÃO DO AUXÍLIO-MORADIA', '1500.0', '0.0', '1500.0'),
               (9, 'TELEFONIA', '50.0', '50.0', '0.0'),
               (10, 'TELEFONIA', '50.0', '0.0', ''),
-              (11, null, '70.0', '0.0', '-70.0')
+              (11, null, '70.0', '0.0', '-70.0'),
+              (12, ' PASSAGEM AÉREA - SIGEPA', '-10.0', '0.0', '-10.0')
           ) as t(linha, categoria, documento, glosa, liquido)
     expect:
       rows:
@@ -50,3 +51,4 @@ unit_tests:
         - {_linha: 9, valor_reembolsado: 0.00, valor_liquido_fonte: 0.00}
         - {_linha: 10, valor_reembolsado: null, valor_liquido_fonte: null}
         - {_linha: 11, valor_reembolsado: 70.00, valor_liquido_fonte: -70.00}
+        - {_linha: 12, valor_reembolsado: -10.00, valor_liquido_fonte: -10.00}

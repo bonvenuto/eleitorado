@@ -1,11 +1,12 @@
 {{ config(severity='warn') }}
 
 -- Categoria da cota da Câmara que some (ou quase) de um ano para o outro: aviso no log, sem bloquear
--- a publicação. Em 2026 o arquivo da fonte veio vários meses sem as passagens SIGEPA (27% das linhas
--- de 2025) e, como nunca tinha vindo completo, a comparação com a carga anterior
--- (alerta_fonte_reduzida) não pegou.
+-- a publicação. O arquivo de 2026 chegou incompleto por semanas, sem as passagens SIGEPA (27% das
+-- linhas de 2025). A comparação com a carga anterior (alerta_fonte_reduzida) não vê um arquivo que
+-- já começa incompleto.
 -- Limites medidos em 2008-2026: peso de 0,2% das linhas no ano anterior e queda de 90% no peso só
 -- acusam trocas reais de categoria. O ano precisa de 1.000 linhas para não acusar todo janeiro.
+-- Não pega perda parcial: se a categoria veio em alguns meses e parou, o peso do ano cai menos.
 -- Só os dois anos mais recentes: trocas antigas de categoria não interessam mais.
 with contagem as (
     select ano, categoria, count(*) as linhas

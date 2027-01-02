@@ -238,7 +238,7 @@ flowchart LR
 | [`fct_sancao_historico`](#fct_sancao_historico) | evento de sanção | 28.934 | 1,8 MB |
 | [`alerta_cota_fornecedor_sancionado`](#alerta_cota_fornecedor_sancionado) | despesa × sanção | 388 | 30,0 KB |
 | [`alerta_cota_documento_invalido`](#alerta_cota_documento_invalido) | despesa | 73 | 8,3 KB |
-| [`alerta_emenda_favorecido_sancionado`](#alerta_emenda_favorecido_sancionado) | documento de despesa × sanção | 23.132 | 1,1 MB |
+| [`alerta_emenda_favorecido_sancionado`](#alerta_emenda_favorecido_sancionado) | pagamento × sanção | ~13,2 mil | — |
 | [`alerta_contrato_fornecedor_sancionado`](#alerta_contrato_fornecedor_sancionado) | contrato × sanção | 6.996 | 550,5 KB |
 | [`alerta_licitacao_vencedor_sancionado`](#alerta_licitacao_vencedor_sancionado) | participante vencedor × sanção | 1.353 | 83,4 KB |
 | [`alerta_fonte_reduzida`](#alerta_fonte_reduzida) | carga | 14 | 3,5 KB |
@@ -410,7 +410,7 @@ flowchart LR
 >
 > **Sinal do `valor_reembolsado` na Câmara:** despesa é positiva e crédito (passagem devolvida) é negativo. A fonte publica `vlrLiquido` negativo em quase tudo, então o staging normaliza: passagem aérea que não seja `REEMBOLSO` (RPA, SIGEPA, missão oficial) mantém o sinal da fonte; qualquer outra categoria sai em valor absoluto. O valor original fica em `stg_camara__ceap.valor_liquido_fonte`. `valor_documento` continua como publicado, e por isso Correios e telefonia pagos pela própria Câmara (`CODIGO_CAMARA`) aparecem com documento negativo até 2023: não some `valor_documento - valor_glosa`.
 >
-> A Câmara não documenta esse sinal; a regra foi deduzida dos dados e conferida em 2027-01-02 com o total da cota na página de cada deputado (`camara.leg.br/deputados/<id>?ano=<ano>`), ao centavo. Essa página omite meses inteiros em alguns casos (os da legislatura anterior em 2011, 2015, 2019 e 2023, dezembro de 2019 e alguns meses só com créditos), e aí o total dela difere do nosso.
+> A Câmara não documenta esse sinal; a regra foi deduzida dos dados e conferida em 2027-01-02, ao centavo, com a página oficial (`camara.leg.br/deputados/<id>?ano=<ano>`) numa amostra de 64 pares de deputado e ano, de 2010 a 2026. Essa página omite meses inteiros em alguns casos (os da legislatura anterior em 2011, 2015, 2019 e 2023, dezembro de 2019 e alguns meses só com créditos), e aí o total dela difere do nosso.
 >
 > Um teste (`cota_reconciliacao`) garante as mesmas linhas e o mesmo valor reembolsado do staging, por casa e ano.
 
@@ -434,7 +434,7 @@ flowchart LR
 | `fornecedor_cnpj_raiz` | VARCHAR | Raiz do CNPJ (8 primeiras posições) do fornecedor; nulo para não-CNPJ. |
 | `valor_documento` | DECIMAL(38,2) | Câmara: valor do documento fiscal (R$). |
 | `valor_glosa` | DECIMAL(38,2) | Câmara: valor glosado (R$). |
-| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo só em crédito de passagem aérea. |
+| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo em créditos e estornos (na Câmara, só de passagem aérea). |
 | `numero_documento` | VARCHAR | Número do documento fiscal. |
 | `url_documento` | VARCHAR | Câmara: link para a nota fiscal digitalizada. |
 | `id_documento_origem` | VARCHAR | Identificador do documento na fonte (Câmara: `ideDocumento`; Senado: id da despesa). |
@@ -802,7 +802,7 @@ flowchart LR
 | `nome_beneficiario` | VARCHAR | Nome do parlamentar ou da liderança que recebeu o reembolso. |
 | `data_emissao` | DATE | Data de emissão do documento fiscal. |
 | `categoria_despesa` | VARCHAR | Categoria da despesa de cota. |
-| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo só em crédito de passagem aérea. |
+| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo em créditos e estornos (na Câmara, só de passagem aérea). |
 | `fornecedor_nome` | VARCHAR | Nome do fornecedor (CPFs no texto mascarados). |
 | `fornecedor_documento` | VARCHAR | Documento do fornecedor (CPF sempre mascarado). |
 | `cadastro` | VARCHAR | Cadastro de origem da sanção: `CEIS` ou `CNEP`. |
@@ -838,7 +838,7 @@ flowchart LR
 | `nome_beneficiario` | VARCHAR | Nome do parlamentar ou da liderança que recebeu o reembolso. |
 | `data_emissao` | DATE | Data de emissão do documento fiscal. |
 | `categoria` | VARCHAR | Categoria como publicada pela fonte. |
-| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo só em crédito de passagem aérea. |
+| `valor_reembolsado` | DECIMAL(38,2) | Valor reembolsado ao parlamentar ou pago em nome dele (R$); negativo em créditos e estornos (na Câmara, só de passagem aérea). |
 | `fornecedor_nome` | VARCHAR | Nome do fornecedor (CPFs no texto mascarados). |
 | `documento_publicado` | VARCHAR | Documento do fornecedor como pode ser publicado (CPF mascarado). |
 | `motivo` | VARCHAR | `tamanho` (não tem 11 nem 14 posições) ou `digito_verificador`. |
@@ -847,13 +847,13 @@ flowchart LR
 
 #### alerta_emenda_favorecido_sancionado
 
-**Alerta: emenda paga a favorecido sancionado.** Pagamento de emenda a favorecido que tinha sanção vigente na data do pagamento. Empenho e liquidação ficam de fora: vêm com valor zero e repetiriam o mesmo gasto.
+**Alerta: emenda paga a favorecido sancionado.** Pagamento de emenda a favorecido que tinha sanção vigente na data do pagamento. Ficam de fora empenho e liquidação (vêm com valor zero e repetiriam o mesmo gasto) e estornos (valor negativo).
 
 - **Grão:** pagamento × sanção
 - **Chave:** `alerta_id`
 - **Fonte:** `fct_emenda_pagamento` × histórico de sanções
 - **Arquivo:** `marts/alerta_emenda_favorecido_sancionado.parquet`
-- **Volume:** cerca de 13,4 mil linhas (só a fase de pagamento, contadas em 2027-01-02)
+- **Volume:** cerca de 13,2 mil linhas (contadas em 2027-01-02)
 - **Modelos de origem:** `int_cgu__emendas_pagamentos`, `int_cgu__sancoes_eventos`
 - **Testes:** `not_null(alerta_id)`, `sem_cpf_completo`, `unique(alerta_id)`
 - **Testes unitários:** `alerta_emenda_so_na_fase_de_pagamento`
@@ -1969,7 +1969,7 @@ Toda execução roda os testes do dbt **antes** de publicar; um teste com erro i
   para serviços médicos) e despesas de cota com datas futuras. Ficam como publicados e marcados
   (`valor_suspeito`, `data_emissao_valida`); exclua-os de somas e séries.
 - **Republicação nas fontes:** as fontes reescrevem dados antigos. O `alerta_fonte_reduzida` registra quando isso diminui o volume.
-- **Arquivos parciais da CEAP:** às vezes a Câmara publica um arquivo anual incompleto e depois o completa (2008–2021 em 2026-10-05; 2008–2017 em 2026-11-24; 2026 em 2026-12-24 e 2026-12-31). A carga de 2026-12-31 veio sem nenhuma passagem SIGEPA e, pela contagem de linhas, as de 2026 anteriores a 2026-12-22 também. Uma carga parcial fica no ar até a próxima coleta do ano, que é diária no ano corrente e semanal nos anteriores; `cota_categorias_sumidas` e `fontes_reduzidas_recentes` avisam no log.
+- **Arquivos parciais da CEAP:** às vezes a Câmara publica um arquivo anual incompleto e depois o completa (2008–2021 em 2026-10-05; 2008–2017 em 2026-11-24; 2025 até 2026-12-20; 2026 em 2026-12-24 e 2026-12-31). A carga de 2026-12-31 veio sem nenhuma passagem SIGEPA e, pela contagem de linhas, as de 2026 anteriores a 2026-12-22 também. Uma carga parcial fica no ar até a próxima coleta do ano, que é diária no ano corrente e semanal nos anteriores; No log, `fontes_reduzidas_recentes` avisa quando o arquivo encolhe e `cota_categorias_sumidas` quando uma categoria some do ano; uma perda parcial num arquivo que já chega incompleto passa sem aviso. Como o `despesa_id` da Câmara é o hash da linha, ele muda quando a fonte corrige qualquer campo dela (o arquivo parcial de 2026-12-31 veio com campos vazios, então os ids de 2026 mudam na carga completa).
 - Alertas são **indícios para investigar**, não constatação de irregularidade.
 
 

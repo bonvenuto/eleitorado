@@ -27,7 +27,8 @@ unit_tests:
   - name: alerta_emenda_so_na_fase_de_pagamento
     description: >
       Empenho e liquidação a favorecido sancionado não viram alerta: o valor deles vem zerado e o
-      site descreve o alerta como emenda paga. Pagamento fora da vigência também não.
+      site descreve o alerta como emenda paga. Estorno (pagamento negativo) e pagamento fora da
+      vigência também não.
     model: alerta_emenda_favorecido_sancionado
     given:
       - input: ref('int_cgu__emendas_pagamentos')
@@ -36,6 +37,7 @@ unit_tests:
           - {pagamento_linha_id: p2, fase_despesa: Liquidação, data_documento: '2024-05-09', valor_pago: 0, favorecido_documento: '11222333000181', favorecido_tipo_documento: CNPJ, favorecido_documento_valido: true}
           - {pagamento_linha_id: p3, fase_despesa: Empenho, data_documento: '2024-05-08', valor_pago: 0, favorecido_documento: '11222333000181', favorecido_tipo_documento: CNPJ, favorecido_documento_valido: true}
           - {pagamento_linha_id: p4, fase_despesa: Pagamento, data_documento: '2025-05-10', valor_pago: 100, favorecido_documento: '11222333000181', favorecido_tipo_documento: CNPJ, favorecido_documento_valido: true}
+          - {pagamento_linha_id: p5, fase_despesa: Pagamento, data_documento: '2024-05-11', valor_pago: -100, favorecido_documento: '11222333000181', favorecido_tipo_documento: CNPJ, favorecido_documento_valido: true}
       - input: ref('int_cgu__sancoes_eventos')
         rows:
           - {sancao_id: 'ceis:1', evento: inclusao, documento: '11222333000181', data_inicio: '2024-01-01', data_fim: '2024-12-31', _coleta_id: c1}
