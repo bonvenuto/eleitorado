@@ -27,8 +27,12 @@ Com os dados reais: `VITE_DADOS_URL=https://pub-e140b10136c94c9eb7cdb0a31fe603f3
   `esquema` e `nao_encontrado`.
 - `src/busca.ts`: busca por nome e CNPJ; as regras de palavra são as de
   `dbt/models/site/site_arquivos_busca.sql`.
-- `src/componentes/`, `src/paginas/`: telas. Todo alerta passa por `componentes/Alertas.tsx`
-  (aviso fixo, explicação do tipo, correspondência fraca à parte).
+- `src/componentes/`, `src/paginas/`: telas. Os alertas aparecem como casos:
+  `componentes/ListaCasos.tsx` (linha), `DetalheCaso.tsx` (explicação, documentos, sanções) e
+  `Cautela.tsx` (a faixa "indício, não acusação", que acompanha toda lista).
+- `src/casos.ts`: índice em colunas, busca e filtros dos casos; `src/linhaDoTempo.ts`: posições da
+  linha do tempo; `src/fontes.ts`: link oficial de cada documento; `src/nomes.ts`: nomes em
+  maiúsculas, convertidos só na exibição.
 - `src/tema.ts` e `public/tema.js`: tema claro e escuro, a única coisa guardada no navegador.
 - `wrangler.jsonc` (rotas da SPA) e `public/_headers` (CSP: se o endereço dos dados mudar,
   mude o `connect-src`).
