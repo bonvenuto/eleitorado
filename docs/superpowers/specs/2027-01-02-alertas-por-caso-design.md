@@ -6,7 +6,8 @@ Substitui, na spec `2026-10-07-site-publico-design.md`, o arquivo `alertas/<tipo
 uso do formato comum de alerta nas telas (4.3) e a "Cautela nos alertas" (6). O resto continua
 valendo.
 
-As cores, medidas e formatos visuais mudam com `2027-01-02-redesenho-do-site-design.md`; a estrutura das telas continua a daqui.
+As cores, medidas e formatos visuais mudam com `2027-01-02-redesenho-do-site-design.md`; a
+estrutura das telas continua a daqui.
 
 ## 1. Problema
 
