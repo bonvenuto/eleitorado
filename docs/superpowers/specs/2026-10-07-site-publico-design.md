@@ -2,7 +2,8 @@
 
 Data: 2026-10-07
 Status: aprovado (com os ajustes do protótipo, seção 11). Os alertas (partes de 4.2, 4.3 e 6) mudam
-com `2027-01-02-alertas-por-caso-design.md`.
+com `2027-01-02-alertas-por-caso-design.md`; o visual (decisões e 6) muda com
+`2027-01-02-redesenho-do-site-design.md`, quando aprovada.
 
 ## 1. Objetivo
 
