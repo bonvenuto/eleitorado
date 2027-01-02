@@ -124,3 +124,7 @@ e decidir se o job `site` do CI entra no ruleset da `main`.
   `docs/superpowers/specs/2027-01-02-alertas-por-caso-design.md`, aprovada. Dados no
   plano 12 (`docs/superpowers/plans/2027-01-02-plano-12-dados-dos-alertas-por-caso.md`); faltam as
   telas e a limpeza dos arquivos antigos.
+- [ ] **Redesenho do site** (tema claro, tipografia, início, busca em todas as páginas e
+  parlamentares por estado): spec em
+  `docs/superpowers/specs/2027-01-02-redesenho-do-site-design.md`, aprovada. Sai junto
+  com as telas dos alertas por caso.
