@@ -27,6 +27,19 @@ describe('layout', () => {
     expect(sobre).toHaveAttribute('aria-current', 'page')
   })
 
+  it('links da navegação com pelo menos 44 px de altura', () => {
+    renderizarSite('/')
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    for (const link of within(nav).getAllByRole('link')) expect(link).toHaveClass('min-h-11')
+  })
+
+  it('mudar de página leva a tela para o topo', async () => {
+    const { usuario } = renderizarSite('/sobre')
+    vi.mocked(window.scrollTo).mockClear()
+    await usuario.click(screen.getByRole('link', { name: 'Alertas' }))
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
   it('a primeira tecla Tab vai para "Pular para o conteúdo"', async () => {
     const { usuario } = renderizarSite('/sobre')
     await usuario.tab()

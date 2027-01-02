@@ -1,6 +1,6 @@
 import * as Plot from '@observablehq/plot'
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { formatarReais, formatarReaisCurto } from '../formato'
+import { useCallback, useEffect, useId, useRef, useState, type RefCallback } from 'react'
+import { formatarCurto, formatarReais, formatarReaisCurto } from '../formato'
 
 export interface Barra {
   rotulo: string
@@ -24,24 +24,83 @@ const CINZA = '#b2b2b2'
 const BRANCO = '#ffffff'
 const EIXO = '#c2c2c2'
 
-function encurtar(texto: string, limite: number): string {
-  return texto.length > limite ? `${texto.slice(0, limite - 1)}…` : texto
-}
+/** espaço mínimo de uma barra em pé, para o valor em cima dela caber */
+const LARGURA_MINIMA_BARRA = 50
+const MARGEM_EIXO = 88
 
 /** largura do contêiner, acompanhando mudanças (o jsdom não mede: fica no padrão do Plot) */
-function useLargura(alvo: RefObject<HTMLDivElement | null>): number {
+function useLargura(): [number, RefCallback<HTMLElement>] {
   const [largura, setLargura] = useState(640)
-  useEffect(() => {
-    const elemento = alvo.current
-    if (!elemento || typeof ResizeObserver === 'undefined') return
-    const observador = new ResizeObserver(([entrada]) => {
-      const medida = Math.floor(entrada?.contentRect.width ?? 0)
-      if (medida > 0) setLargura(medida)
-    })
+  const medir = useCallback((elemento: HTMLElement | null) => {
+    if (!elemento) return
+    const guardar = (medida: number) => {
+      if (medida > 0) setLargura(Math.floor(medida))
+    }
+    // já na montagem, para o gráfico não trocar de forma depois de aparecer
+    guardar(elemento.getBoundingClientRect().width)
+    if (typeof ResizeObserver === 'undefined') return
+    const observador = new ResizeObserver(([entrada]) => guardar(entrada?.contentRect.width ?? 0))
     observador.observe(elemento)
     return () => observador.disconnect()
-  }, [alvo])
-  return largura
+  }, [])
+  return [largura, medir]
+}
+
+interface PropsDeitadas {
+  barras: Barra[]
+  destaque: string | undefined
+  formatar: (valor: number) => string
+  formatarCurto: (valor: number) => string
+  /** rótulos curtos (anos) ficam na linha da barra; nomes longos, em cima dela no celular */
+  rotulosCurtos: boolean
+}
+
+/** barras em HTML: o rótulo quebra linha em vez de ser cortado, em qualquer largura */
+function BarrasDeitadas({
+  barras,
+  destaque,
+  formatar,
+  formatarCurto,
+  rotulosCurtos,
+}: PropsDeitadas) {
+  const minimo = Math.min(0, ...barras.map((b) => b.valor))
+  const maximo = Math.max(0, ...barras.map((b) => b.valor))
+  const faixa = maximo - minimo || 1
+  const porcento = (valor: number) => `${Math.round((valor / faixa) * 10000) / 100}%`
+  return (
+    <ul className={`flex flex-col ${rotulosCurtos ? 'gap-1' : 'gap-4 sm:gap-2'}`}>
+      {barras.map((b, i) => (
+        <li
+          key={`${i}-${b.rotulo}`}
+          className={`grid items-center gap-x-4 gap-y-1 text-caption ${
+            rotulosCurtos
+              ? 'grid-cols-[2.5rem_1fr_6rem]'
+              : 'grid-cols-[1fr_auto] sm:grid-cols-[minmax(0,22rem)_1fr_6rem]'
+          }`}
+        >
+          <span className="wrap-anywhere">{b.rotulo}</span>
+          <span
+            className={`text-right whitespace-nowrap tabular-nums ${rotulosCurtos ? 'order-last' : 'sm:order-last'}`}
+          >
+            {Math.abs(b.valor) < 1000 ? formatar(b.valor) : formatarCurto(b.valor)}
+          </span>
+          <span
+            className={`relative block h-3 ${rotulosCurtos ? '' : 'max-sm:col-span-2'} ${minimo < 0 ? '' : 'border-l border-ash'}`}
+          >
+            <span
+              data-barra
+              className="absolute inset-y-0"
+              style={{
+                left: porcento(Math.min(b.valor, 0) - minimo),
+                width: porcento(Math.abs(b.valor)),
+                backgroundColor: b.rotulo === destaque ? BRANCO : CINZA,
+              }}
+            />
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 export function GraficoBarras({
@@ -56,46 +115,52 @@ export function GraficoBarras({
   const idTabela = useId()
   const [verTabela, setVerTabela] = useState(false)
   const alvo = useRef<HTMLDivElement>(null)
-  const largura = useLargura(alvo)
+  const [largura, medir] = useLargura()
+  const deitadas = horizontal || largura - MARGEM_EIXO < barras.length * LARGURA_MINIMA_BARRA
 
   useEffect(() => {
     const elemento = alvo.current
-    if (!elemento || barras.length === 0) return
-    const cor = (b: Barra) => (b.rotulo === destaque ? BRANCO : CINZA)
-    const estilo = { background: 'transparent', color: EIXO, fontFamily: 'inherit', fontSize: '13px' }
-    const rotulos = barras.map((b) => b.rotulo)
-    // no celular, a margem dos rótulos encolhe e eles são cortados mais cedo
-    const margem = Math.min(200, Math.round(largura * 0.4))
-    const limite = Math.max(10, Math.floor(margem / 7))
-    const grafico = horizontal
-      ? Plot.plot({
-          style: estilo,
-          width: largura,
-          marginLeft: margem,
-          height: 32 * barras.length + 40,
-          x: { label: null, grid: true, tickFormat: (v: number) => formatarEixo(v) },
-          y: { label: null, domain: rotulos, tickFormat: (t: string) => encurtar(t, limite) },
-          marks: [
-            Plot.barX(barras, { x: 'valor', y: 'rotulo', fill: cor }),
-            Plot.ruleX([0], { stroke: EIXO }),
-          ],
-        })
-      : Plot.plot({
-          style: estilo,
-          width: largura,
-          marginLeft: 72,
-          height: 240,
-          x: { label: null, domain: rotulos },
-          y: { label: null, grid: true, tickFormat: (v: number) => formatarEixo(v) },
-          marks: [
-            Plot.barY(barras, { x: 'rotulo', y: 'valor', fill: cor }),
-            Plot.ruleY([0], { stroke: EIXO }),
-          ],
-        })
+    if (!elemento || deitadas || barras.length === 0) return
+    const temNegativo = barras.some((b) => b.valor < 0)
+    const valores = (filtro: (b: Barra) => boolean, dy: number, ancora: 'bottom' | 'top') =>
+      Plot.text(barras.filter(filtro), {
+        x: 'rotulo',
+        y: 'valor',
+        text: (b: Barra) => formatarCurto(b.valor),
+        dy,
+        lineAnchor: ancora,
+        fill: EIXO,
+        fontSize: 11,
+      })
+    const grafico = Plot.plot({
+      style: { background: 'transparent', color: EIXO, fontFamily: 'inherit', fontSize: '13px' },
+      width: largura,
+      marginLeft: MARGEM_EIXO,
+      height: 240,
+      x: { label: null, domain: barras.map((b) => b.rotulo) },
+      y: {
+        label: null,
+        grid: true,
+        // espaço para os valores escritos fora das barras
+        insetTop: 18,
+        insetBottom: temNegativo ? 18 : 0,
+        tickFormat: (v: number) => formatarEixo(v),
+      },
+      marks: [
+        Plot.barY(barras, {
+          x: 'rotulo',
+          y: 'valor',
+          fill: (b: Barra) => (b.rotulo === destaque ? BRANCO : CINZA),
+        }),
+        valores((b) => b.valor >= 0, -4, 'bottom'),
+        valores((b) => b.valor < 0, 4, 'top'),
+        Plot.ruleY([0], { stroke: EIXO }),
+      ],
+    })
     grafico.setAttribute('aria-hidden', 'true')
     elemento.replaceChildren(grafico)
     return () => grafico.remove()
-  }, [barras, horizontal, destaque, formatarEixo, largura])
+  }, [barras, deitadas, destaque, formatarEixo, largura])
 
   if (barras.length === 0) return <p className="text-ash">Sem dados.</p>
 
@@ -103,11 +168,23 @@ export function GraficoBarras({
     <figure className="flex flex-col gap-3">
       <figcaption className="font-geist text-subheading font-medium">{titulo}</figcaption>
       <div
-        ref={alvo}
+        ref={medir}
         role="img"
         aria-label={`${titulo}: gráfico de barras. Os mesmos números estão na tabela.`}
-        className="w-full overflow-x-auto"
-      />
+        className="w-full"
+      >
+        {deitadas ? (
+          <BarrasDeitadas
+            barras={barras}
+            destaque={destaque}
+            formatar={formatar}
+            formatarCurto={formatarEixo}
+            rotulosCurtos={!horizontal}
+          />
+        ) : (
+          <div ref={alvo} />
+        )}
+      </div>
       <div>
         <button
           type="button"
@@ -136,7 +213,7 @@ export function GraficoBarras({
               <th scope="row" className="font-normal">
                 {b.rotulo}
               </th>
-              <td className="text-right">{formatar(b.valor)}</td>
+              <td className="text-right tabular-nums">{formatar(b.valor)}</td>
             </tr>
           ))}
         </tbody>

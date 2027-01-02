@@ -4,6 +4,7 @@ import { AvisoErro, Carregando } from '../componentes/Estados'
 import { Secao, Subtitulo, Tabela } from '../componentes/Secao'
 import { PADRAO_DADOS_URL } from '../caminhos'
 import { carregarResumo } from '../dados'
+import { nomeDaFonte } from '../fontes'
 import { TRACO, formatarInstante, formatarInteiro, formatarPercentual } from '../formato'
 import type { Fonte, Resumo } from '../tipos'
 import { useDados } from '../useDados'
@@ -15,7 +16,21 @@ const MANIFESTO = `${new URL(PADRAO_DADOS_URL).origin}/manifesto.json`
 const SITUACAO: Record<Fonte['situacao'], string> = {
   ok: 'Em dia',
   aviso: 'Atrasada',
-  erro: 'Com erro',
+  erro: 'Muito atrasada',
+}
+const CADENCIA: Record<string, string> = {
+  diaria: 'Diária',
+  semanal: 'Semanal',
+  mensal: 'Mensal',
+  anual: 'Anual',
+}
+
+/** o que a situação da fonte quer dizer para quem lê o site */
+function consequencia({ situacao, ultimo_sucesso }: Fonte): string | null {
+  if (situacao === 'ok') return null
+  return ultimo_sucesso
+    ? 'O site usa os dados desta última coleta; o que a fonte publicou depois não aparece.'
+    : 'Estes dados ainda não entraram no site.'
 }
 
 function Texto({ children }: { children: ReactNode }) {
@@ -24,8 +39,8 @@ function Texto({ children }: { children: ReactNode }) {
 
 function Situacao({ fonte }: { fonte: Fonte }) {
   return (
-    <span className="flex items-center gap-2">
-      {SITUACAO[fonte.situacao]}
+    <span className="flex items-center gap-2 max-sm:justify-end">
+      {fonte.ultimo_sucesso ? SITUACAO[fonte.situacao] : 'Nunca coletada'}
       {fonte.situacao !== 'ok' && (
         <span aria-hidden="true" className="selo-alerta">
           !
@@ -35,18 +50,28 @@ function Situacao({ fonte }: { fonte: Fonte }) {
   )
 }
 
+function NomeDaFonte({ fonte }: { fonte: Fonte }) {
+  const aviso = consequencia(fonte)
+  return (
+    <>
+      {nomeDaFonte(fonte.recurso_id)}
+      {aviso && <span className="block text-caption text-ash">{aviso}</span>}
+    </>
+  )
+}
+
 function Fontes({ resumo }: { resumo: Resumo }) {
   return (
     <>
       <Tabela
         titulo="Situação das fontes"
-        colunas={['Fonte', 'Cadência', 'Último sucesso', 'Situação']}
+        colunas={['Fonte', 'Coleta', 'Última coleta', 'Situação']}
         linhas={resumo.fontes.map((f) => ({
           chave: f.recurso_id,
           celulas: [
-            f.recurso_id,
-            f.cadencia ?? TRACO,
-            f.ultimo_sucesso ? formatarInstante(f.ultimo_sucesso) : 'nunca',
+            <NomeDaFonte fonte={f} />,
+            f.cadencia ? (CADENCIA[f.cadencia] ?? f.cadencia) : TRACO,
+            formatarInstante(f.ultimo_sucesso),
             <Situacao fonte={f} />,
           ],
         }))}
@@ -66,7 +91,7 @@ function Fontes({ resumo }: { resumo: Resumo }) {
           linhas={resumo.fontes_reduzidas.map((f, i) => ({
             chave: `${i}`,
             celulas: [
-              f.recurso_id,
+              nomeDaFonte(f.recurso_id),
               f.competencia ?? TRACO,
               formatarInstante(f.coletada_em),
               formatarInteiro(f.linhas_antes),

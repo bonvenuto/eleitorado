@@ -1,13 +1,10 @@
-import { useEffect } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet } from 'react-router'
+import { useRolagem } from '../useRolagem'
 import { FaixaDesatualizada } from './FaixaDesatualizada'
 import { Navegacao } from './Navegacao'
 
 export function Layout() {
-  const { pathname } = useLocation()
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+  useRolagem()
 
   return (
     <div className="min-h-dvh bg-void-canvas text-bone">
