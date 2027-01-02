@@ -111,6 +111,27 @@ alertas as (
     group by empresa
 ),
 
+casos_por_empresa as (
+    select cnpj_raiz as empresa, * from {{ ref('site_casos') }} where cnpj_raiz is not null
+    union all
+    select cnpj_raiz_2 as empresa, * from {{ ref('site_casos') }} where cnpj_raiz_2 is not null
+),
+
+casos as (
+    select
+        empresa as cnpj_raiz,
+        count(*) as total,
+        list({{ site_caso_json() }} order by {{ site_ordem_casos() }})
+            filter (where ordem <= {{ var('site_max_alertas') }}) as itens
+    from (
+        select
+            *,
+            row_number() over (partition by empresa order by {{ site_ordem_casos() }}) as ordem
+        from casos_por_empresa
+    )
+    group by empresa
+),
+
 uma as (
     select
         e.cnpj_raiz,
@@ -144,10 +165,12 @@ uma as (
             },
             'licitacoes': {'vencidas': coalesce(l.vencidas, 0)},
             'sancoes': coalesce(s.itens, []),
-            'alertas': {'total': coalesce(a.total, 0), 'itens': coalesce(a.itens, [])}
+            'alertas': {'total': coalesce(a.total, 0), 'itens': coalesce(a.itens, [])},
+            'casos': {'total': coalesce(cs.total, 0), 'itens': coalesce(cs.itens, [])}
         } as dados,
         coalesce(a.total, 0) as alertas_total,
-        coalesce(len(a.itens), 0) as alertas_no_arquivo
+        coalesce(len(a.itens), 0) as alertas_no_arquivo,
+        coalesce(cs.total, 0) as casos_total
     from empresas as e
     left join cota as c on c.cnpj_raiz = e.cnpj_raiz
     left join emendas as em on em.cnpj_raiz = e.cnpj_raiz
@@ -155,6 +178,7 @@ uma as (
     left join {{ ref('site_licitacoes') }} as l on l.cnpj_raiz = e.cnpj_raiz
     left join sancoes as s on s.cnpj_raiz = e.cnpj_raiz
     left join alertas as a on a.cnpj_raiz = e.cnpj_raiz
+    left join casos as cs on cs.cnpj_raiz = e.cnpj_raiz
 )
 
 select
@@ -166,6 +190,7 @@ select
     })::varchar as conteudo,
     count(*) as empresas_no_arquivo,
     sum(alertas_total) as alertas_total,
-    sum(alertas_no_arquivo) as alertas_no_arquivo
+    sum(alertas_no_arquivo) as alertas_no_arquivo,
+    sum(casos_total) as casos_total
 from uma
 group by left(cnpj_raiz, 3)

@@ -27,6 +27,18 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: [forte, fraca]}
+      - name: caso_id
+        data_tests: [not_null]
+      - name: aba
+        data_tests:
+          - accepted_values:
+              arguments: {values: [parlamentares, orgaos]}
+      - name: origem
+        data_tests:
+          - accepted_values:
+              arguments: {values: [cota, emenda, contrato, licitacao, sociedade]}
+      - name: documento_id
+        data_tests: [not_null]
 
 unit_tests:
   - name: site_alertas_formato_comum
@@ -67,6 +79,12 @@ unit_tests:
       - input: ref('dim_parlamentar')
         rows:
           - {parlamentar_id: 'camara:1', nome: ANA}
+      - input: ref('fct_despesa_cota_parlamentar')
+        rows: []
+      - input: ref('fct_emenda_pagamento')
+        rows: []
+      - input: ref('fct_contrato_federal')
+        rows: []
     expect:
       rows:
         - {alerta_id: a1, tipo: cota_fornecedor_sancionado, parlamentar_id: 'camara:1', parlamentar_nome: ANA, cnpj_raiz: '11222333', cnpj_raiz_2: null, correspondencia: forte, descricao: 'Despesa de cota com fornecedor sancionado no CEIS por MINISTERIO X desde 01/03/2025'}
@@ -75,3 +93,119 @@ unit_tests:
         - {alerta_id: r1, tipo: empresa_recem_aberta, parlamentar_id: 'camara:1', parlamentar_nome: ANA, cnpj_raiz: '11222333', cnpj_raiz_2: null, correspondencia: forte, descricao: 'Despesa de cota com empresa aberta 31 dias antes'}
         - {alerta_id: s1, tipo: licitacao_socios_em_comum, parlamentar_id: null, parlamentar_nome: null, cnpj_raiz: '11222333', cnpj_raiz_2: '44555666', correspondencia: forte, descricao: 'Participantes da mesma licitação de MINISTERIO X com 2 sócio(s) em comum'}
         - {alerta_id: p1, tipo: parlamentar_socio_fornecedor, parlamentar_id: 'senado:2', parlamentar_nome: JOAO, cnpj_raiz: '11222333', cnpj_raiz_2: null, correspondencia: fraca, descricao: 'Parlamentar sócio da empresa desde 20/05/2019'}
+
+  - name: site_alertas_documento_e_contraparte
+    description: >
+      Cada alerta aponta o documento e a contraparte. O que o alerta não traz vem do fato: a nota e
+      o beneficiário da cota, o autor da emenda e o órgão do contrato. O mesmo tipo muda de aba pela
+      origem: contrato e licitação ficam com os órgãos, cota e emenda com os parlamentares. Só a nota
+      da Câmara e o contrato do PNCP têm endereço.
+    model: site_alertas
+    given:
+      - input: ref('alerta_cota_fornecedor_sancionado')
+        rows:
+          - {alerta_id: a1, sancao_id: 'ceis:1', despesa_id: 'camara:9', tipo_correspondencia: cnpj, parlamentar_id: 'camara:1', fornecedor_documento: '11222333000181', cadastro: CEIS, categoria_sancao: Impedimento, abrangencia: Todos os Poderes, orgao_sancionador: MINISTERIO X, sancao_data_inicio: '2025-03-01', sancao_data_fim: '2027-03-01', regra: r}
+      - input: ref('alerta_cota_documento_invalido')
+        rows: []
+      - input: ref('alerta_emenda_favorecido_sancionado')
+        rows:
+          - {alerta_id: e1, sancao_id: 'ceis:1', pagamento_linha_id: pg2, documento_codigo: repetido, autor_codigo: '123', favorecido_documento: '11222333000181', cadastro: CEIS, regra: r}
+      - input: ref('alerta_contrato_fornecedor_sancionado')
+        rows: []
+      - input: ref('alerta_licitacao_vencedor_sancionado')
+        rows: []
+      - input: ref('alerta_pagamento_empresa_irregular')
+        rows:
+          - {alerta_id: i1, origem: contrato, fato_id: 'pncp:00394460000141-2-000012/2026', cnpj: '11222333000181', situacao: BAIXADA, data_situacao: '2024-06-01', regra: r}
+          - {alerta_id: i2, origem: contrato, fato_id: 'cgu:200001:5:000012026', cnpj: '11222333000181', situacao: BAIXADA, data_situacao: '2024-06-01', regra: r}
+          - {alerta_id: i3, origem: emenda, fato_id: pg1, cnpj: '11222333000181', situacao: BAIXADA, data_situacao: '2024-06-01', regra: r}
+      - input: ref('alerta_empresa_recem_aberta')
+        rows:
+          - {alerta_id: r1, origem: cota, fato_id: 'senado:7', cnpj: '11222333000181', data_abertura: '2024-01-01', dias_desde_a_abertura: 31, tipo: recem_aberta, regra: r}
+      - input: ref('alerta_licitacao_socios_em_comum')
+        rows: []
+      - input: ref('alerta_parlamentar_socio_fornecedor')
+        rows:
+          - {alerta_id: p1, parlamentar_id: 'camara:1', correspondencia: nome e cpf, cnpj_raiz: '11222333', regra: r}
+      - input: ref('dim_autor_emenda')
+        rows:
+          - {autor_codigo: '123', autor_nome: BANCADA DO DF, parlamentar_id: null}
+      - input: ref('dim_parlamentar')
+        rows:
+          - {parlamentar_id: 'camara:1', nome: ANA}
+      - input: ref('fct_despesa_cota_parlamentar')
+        rows:
+          - {despesa_id: 'camara:9', nome_beneficiario: ANA, url_documento: 'https://www.camara.leg.br/cota-parlamentar/documentos/publ/1/2026/9.pdf'}
+          - {despesa_id: 'senado:7', nome_beneficiario: JOAO, url_documento: 'https://exemplo.com/nota'}
+      - input: ref('fct_emenda_pagamento')
+        rows:
+          - {pagamento_linha_id: pg1, autor_codigo: '123'}
+      - input: ref('fct_contrato_federal')
+        rows:
+          - {contrato_id: 'pncp:00394460000141-2-000012/2026', orgao_nome: MINISTERIO X}
+          - {contrato_id: 'cgu:200001:5:000012026', orgao_nome: MINISTERIO Y}
+    expect:
+      rows:
+        - {alerta_id: a1, aba: parlamentares, origem: cota, documento_id: 'camara:9', url_documento: 'https://www.camara.leg.br/cota-parlamentar/documentos/publ/1/2026/9.pdf', parlamentar_nome: ANA, autor_codigo: null, orgao_nome: null, sancao_id: 'ceis:1', sancao_cadastro: CEIS, sancao_categoria: Impedimento, sancao_alcance: Todos os Poderes, sancao_orgao: MINISTERIO X, sancao_inicio: '2025-03-01', sancao_fim: '2027-03-01', periodo_inicio: null}
+        - {alerta_id: e1, aba: parlamentares, origem: emenda, documento_id: pg2, url_documento: null, parlamentar_nome: BANCADA DO DF, autor_codigo: '123', orgao_nome: null, sancao_id: 'ceis:1', sancao_cadastro: CEIS, sancao_categoria: null, sancao_alcance: null, sancao_orgao: null, sancao_inicio: null, sancao_fim: null, periodo_inicio: null}
+        - {alerta_id: i1, aba: orgaos, origem: contrato, documento_id: 'pncp:00394460000141-2-000012/2026', url_documento: 'https://pncp.gov.br/app/contratos/00394460000141/2026/12', parlamentar_nome: null, autor_codigo: null, orgao_nome: MINISTERIO X, sancao_id: null, sancao_cadastro: null, sancao_categoria: null, sancao_alcance: null, sancao_orgao: null, sancao_inicio: null, sancao_fim: null, periodo_inicio: '2024-06-01'}
+        - {alerta_id: i2, aba: orgaos, origem: contrato, documento_id: 'cgu:200001:5:000012026', url_documento: null, parlamentar_nome: null, autor_codigo: null, orgao_nome: MINISTERIO Y, sancao_id: null, sancao_cadastro: null, sancao_categoria: null, sancao_alcance: null, sancao_orgao: null, sancao_inicio: null, sancao_fim: null, periodo_inicio: '2024-06-01'}
+        - {alerta_id: i3, aba: parlamentares, origem: emenda, documento_id: pg1, url_documento: null, parlamentar_nome: BANCADA DO DF, autor_codigo: '123', orgao_nome: null, sancao_id: null, sancao_cadastro: null, sancao_categoria: null, sancao_alcance: null, sancao_orgao: null, sancao_inicio: null, sancao_fim: null, periodo_inicio: '2024-06-01'}
+        - {alerta_id: r1, aba: parlamentares, origem: cota, documento_id: 'senado:7', url_documento: null, parlamentar_nome: JOAO, autor_codigo: null, orgao_nome: null, sancao_id: null, sancao_cadastro: null, sancao_categoria: null, sancao_alcance: null, sancao_orgao: null, sancao_inicio: null, sancao_fim: null, periodo_inicio: '2024-01-01'}
+        - {alerta_id: p1, aba: parlamentares, origem: sociedade, documento_id: p1, url_documento: null, parlamentar_nome: ANA, autor_codigo: null, orgao_nome: null, sancao_id: null, sancao_cadastro: null, sancao_categoria: null, sancao_alcance: null, sancao_orgao: null, sancao_inicio: null, sancao_fim: null, periodo_inicio: null}
+
+  - name: site_alertas_caso_id
+    description: >
+      O `caso_id` é o md5 de tipo, contraparte e empresa, e está nos endereços do site: mudar a conta
+      quebra os links já compartilhados. Filiais da mesma empresa, o par de sócios em ordem trocada e o
+      órgão com outra grafia ficam no mesmo caso; fornecedor sem CNPJ entra pelo documento publicado.
+    model: site_alertas
+    given:
+      - input: ref('alerta_cota_fornecedor_sancionado')
+        rows:
+          - {alerta_id: a1, despesa_id: d1, parlamentar_id: 'camara:1', fornecedor_documento: '11222333000181'}
+          - {alerta_id: a2, despesa_id: d2, parlamentar_id: 'camara:1', fornecedor_documento: '11222333000262'}
+          - {alerta_id: a3, despesa_id: d3, parlamentar_id: 'camara:2', fornecedor_documento: '11222333000181'}
+      - input: ref('alerta_cota_documento_invalido')
+        rows:
+          - {alerta_id: v1, despesa_id: d4, parlamentar_id: 'camara:1', fornecedor_nome: Posto  São José, documento_publicado: '***.456.789-**', motivo: tamanho}
+      - input: ref('alerta_emenda_favorecido_sancionado')
+        rows:
+          - {alerta_id: e1, pagamento_linha_id: pg1, autor_codigo: '123', favorecido_documento: '11222333000181'}
+      - input: ref('alerta_contrato_fornecedor_sancionado')
+        rows:
+          - {alerta_id: c1, contrato_id: k1, orgao_nome: Ministério X, fornecedor_documento: '11222333000181'}
+          - {alerta_id: c2, contrato_id: k2, orgao_nome: MINISTERIO X, fornecedor_documento: '11222333000181'}
+      - input: ref('alerta_licitacao_vencedor_sancionado')
+        rows: []
+      - input: ref('alerta_pagamento_empresa_irregular')
+        rows: []
+      - input: ref('alerta_empresa_recem_aberta')
+        rows: []
+      - input: ref('alerta_licitacao_socios_em_comum')
+        rows:
+          - {alerta_id: s1, licitacao_id: l1, orgao_nome: MINISTERIO X, participante_a_cnpj_raiz: '11222333', participante_b_cnpj_raiz: '44555666'}
+          - {alerta_id: s2, licitacao_id: l2, orgao_nome: MINISTERIO X, participante_a_cnpj_raiz: '44555666', participante_b_cnpj_raiz: '11222333'}
+      - input: ref('alerta_parlamentar_socio_fornecedor')
+        rows: []
+      - input: ref('dim_autor_emenda')
+        rows: []
+      - input: ref('dim_parlamentar')
+        rows: []
+      - input: ref('fct_despesa_cota_parlamentar')
+        rows: []
+      - input: ref('fct_emenda_pagamento')
+        rows: []
+      - input: ref('fct_contrato_federal')
+        rows: []
+    expect:
+      rows:
+        - {alerta_id: a1, caso_id: '17e44b28b900'}
+        - {alerta_id: a2, caso_id: '17e44b28b900'}
+        - {alerta_id: a3, caso_id: '57fa95ee096f'}
+        - {alerta_id: v1, caso_id: '197136f11eef'}
+        - {alerta_id: e1, caso_id: 'ffd3f3811559'}
+        - {alerta_id: c1, caso_id: '37498da01cd7'}
+        - {alerta_id: c2, caso_id: '37498da01cd7'}
+        - {alerta_id: s1, caso_id: '0cf40faee173'}
+        - {alerta_id: s2, caso_id: '0cf40faee173'}

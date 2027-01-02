@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: site_casos
+    description: >
+      Um caso por linha: os documentos do mesmo tipo de alerta, com a mesma empresa e o mesmo
+      parlamentar, autor ou órgão (spec dos alertas por caso).
+    data_tests:
+      - sem_dados_pessoais
+      - sem_cpf_completo
+    columns:
+      - name: caso_id
+        data_tests: [unique, not_null]
+      - name: tipo
+        data_tests: [not_null]
+
+unit_tests:
+  - name: site_casos_soma_documentos_e_nao_alertas
+    description: >
+      Um documento com duas sanções são dois alertas e um documento: o valor entra uma vez. Dois
+      documentos somam. Um documento com correspondência fraca marca o caso. Nome da empresa e do
+      parlamentar vêm do cadastro.
+    model: site_casos
+    given:
+      - input: ref('site_alertas')
+        rows:
+          - {alerta_id: a1, caso_id: c1, aba: parlamentares, tipo: t, documento_id: d1, data_fato: '2026-01-10', valor: 100, parlamentar_id: 'camara:1', parlamentar_nome: ANA M, cnpj_raiz: '11222333', empresa_nome: POSTO, sancao_id: s1, correspondencia: forte}
+          - {alerta_id: a2, caso_id: c1, aba: parlamentares, tipo: t, documento_id: d1, data_fato: '2026-01-10', valor: 100, parlamentar_id: 'camara:1', parlamentar_nome: ANA M, cnpj_raiz: '11222333', empresa_nome: POSTO, sancao_id: s2, correspondencia: forte}
+          - {alerta_id: a3, caso_id: c1, aba: parlamentares, tipo: t, documento_id: d2, data_fato: '2026-03-10', valor: 50, parlamentar_id: 'camara:1', parlamentar_nome: ANA M, cnpj_raiz: '11222333', empresa_nome: POSTO, sancao_id: s1, correspondencia: fraca}
+          - {alerta_id: a4, caso_id: c2, aba: parlamentares, tipo: t, documento_id: d3, data_fato: '2026-02-10', valor: 70, parlamentar_id: null, parlamentar_nome: BANCADA DO DF, cnpj_raiz: '11222333', empresa_nome: POSTO, sancao_id: s1, correspondencia: forte}
+      - input: ref('dim_parlamentar')
+        rows:
+          - {parlamentar_id: 'camara:1', nome: ANA MARIA, casa: camara, partido_sigla: PEX, uf_sigla: DF}
+      - input: ref('dim_empresa')
+        rows:
+          - {cnpj_raiz: '11222333', razao_social: POSTO A LTDA}
+    expect:
+      rows:
+        - {caso_id: c1, parlamentar_nome: ANA MARIA, casa: camara, partido: PEX, uf: DF, empresa_nome: POSTO A LTDA, documentos: 2, sancoes: 2, valor: 150, data: '2026-03-10', fraca: true, alertas: 3}
+        - {caso_id: c2, parlamentar_nome: BANCADA DO DF, casa: null, partido: null, uf: null, empresa_nome: POSTO A LTDA, documentos: 1, sancoes: 1, valor: 70, data: '2026-02-10', fraca: false, alertas: 1}
+
+  - name: site_casos_data_futura_e_par_de_empresas
+    description: >
+      Data futura é erro de digitação na fonte: o caso fica com a data válida mais recente, ou sem
+      data. No par de concorrentes, a empresa de menor raiz vem primeiro com o nome dela, e o órgão
+      aparece como no documento mais recente. Sem valor em nenhum documento, o valor é nulo.
+    model: site_casos
+    given:
+      - input: ref('site_alertas')
+        rows:
+          - {alerta_id: a1, caso_id: c1, aba: orgaos, tipo: t, documento_id: d1, data_fato: '2025-01-10', orgao_nome: Ministério X, cnpj_raiz: '44555666', empresa_nome: EMPRESA B, cnpj_raiz_2: '11222333', empresa_nome_2: EMPRESA A, correspondencia: forte}
+          - {alerta_id: a2, caso_id: c1, aba: orgaos, tipo: t, documento_id: d2, data_fato: '2026-01-10', orgao_nome: MINISTERIO X, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, cnpj_raiz_2: '44555666', empresa_nome_2: EMPRESA B, correspondencia: forte}
+          - {alerta_id: a3, caso_id: c2, aba: orgaos, tipo: t, documento_id: d3, data_fato: '2025-05-01', valor: 10, orgao_nome: MINISTERIO X, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, correspondencia: forte}
+          - {alerta_id: a4, caso_id: c2, aba: orgaos, tipo: t, documento_id: d4, data_fato: '2202-05-01', valor: 20, orgao_nome: MINISTERIO X, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, correspondencia: forte}
+          - {alerta_id: a5, caso_id: c3, aba: orgaos, tipo: t, documento_id: d5, data_fato: '2202-05-01', valor: 30, orgao_nome: MINISTERIO Y, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, correspondencia: forte}
+      - input: ref('dim_parlamentar')
+        rows: []
+      - input: ref('dim_empresa')
+        rows: []
+    expect:
+      rows:
+        - {caso_id: c1, orgao_nome: MINISTERIO X, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, cnpj_raiz_2: '44555666', empresa_nome_2: EMPRESA B, documentos: 2, sancoes: 0, valor: null, data: '2026-01-10'}
+        - {caso_id: c2, orgao_nome: MINISTERIO X, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, cnpj_raiz_2: null, empresa_nome_2: null, documentos: 2, sancoes: 0, valor: 30, data: '2025-05-01'}
+        - {caso_id: c3, orgao_nome: MINISTERIO Y, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, cnpj_raiz_2: null, empresa_nome_2: null, documentos: 1, sancoes: 0, valor: 30, data: null}
+
+  - name: site_casos_em_indice_e_detalhe
+    description: >
+      O índice traz os casos da aba em colunas, do mais recente ao mais antigo, com as posições das
+      listas; a aba sem caso também tem arquivo. O detalhe junta os documentos e as sanções do caso:
+      o documento com duas sanções aparece uma vez, com os dois alertas.
+    model: site_arquivos_casos
+    given:
+      - input: ref('site_casos')
+        rows:
+          - {caso_id: aa0000000001, aba: parlamentares, tipo: y, parlamentar_id: 'camara:1', parlamentar_nome: ANA, casa: camara, partido: PEX, uf: DF, cnpj_raiz: '11222333', empresa_nome: EMPRESA A, documentos: 1, sancoes: 2, valor: 100, data: '2026-01-10', fraca: false}
+          - {caso_id: ab0000000002, aba: parlamentares, tipo: x, parlamentar_nome: BANCADA DO DF, cnpj_raiz: '44555666', empresa_nome: EMPRESA B, documentos: 1, sancoes: 0, data: '2026-02-10', fraca: true}
+      - input: ref('site_alertas')
+        rows:
+          - {alerta_id: a1, caso_id: aa0000000001, origem: cota, documento_id: d1, data_fato: '2026-01-10', valor: 100, descricao: x, correspondencia: forte, url_documento: 'https://www.camara.leg.br/1.pdf', sancao_id: 'ceis:1', sancao_cadastro: CEIS, sancao_categoria: Multa, sancao_orgao: CGU, sancao_inicio: '2025-01-01', sancao_fim: '2027-01-01', sancao_alcance: Todos}
+          - {alerta_id: a2, caso_id: aa0000000001, origem: cota, documento_id: d1, data_fato: '2026-01-10', valor: 100, descricao: x, correspondencia: fraca, url_documento: 'https://www.camara.leg.br/1.pdf', sancao_id: 'cnep:2', sancao_cadastro: CNEP, sancao_inicio: '2024-01-01'}
+          - {alerta_id: a3, caso_id: ab0000000002, origem: emenda, documento_id: d2, data_fato: '2026-02-10', descricao: empresa baixada, correspondencia: fraca, periodo_inicio: '2020-01-01'}
+    expect:
+      rows:
+        - caminho: casos/indice-parlamentares.json
+          conteudo: '{"esquema":1,"aba":"parlamentares","total":2,"tipos":["x","y"],"parlamentares":[{"parlamentar_id":"camara:1","nome":"ANA","casa":"camara","partido":"PEX","uf":"DF"},{"parlamentar_id":null,"nome":"BANCADA DO DF","casa":null,"partido":null,"uf":null}],"orgaos":[],"empresas":[{"raiz":"11222333","nome":"EMPRESA A"},{"raiz":"44555666","nome":"EMPRESA B"}],"casos":{"caso_id":["ab0000000002","aa0000000001"],"tipo":[0,1],"parlamentar":[1,0],"orgao":[null,null],"empresa":[1,0],"empresa_2":[null,null],"documentos":[1,1],"sancoes":[0,2],"valor":[null,100.00],"data":["2026-02-10","2026-01-10"],"fraca":[true,false]}}'
+        - caminho: casos/indice-orgaos.json
+          conteudo: '{"esquema":1,"aba":"orgaos","total":0,"tipos":[],"parlamentares":[],"orgaos":[],"empresas":[],"casos":{"caso_id":[],"tipo":[],"parlamentar":[],"orgao":[],"empresa":[],"empresa_2":[],"documentos":[],"sancoes":[],"valor":[],"data":[],"fraca":[]}}'
+        - caminho: casos/detalhe/aa.json
+          conteudo: '{"esquema":1,"bloco":"aa","casos":{"aa0000000001":{"documentos":[{"documento_id":"d1","origem":"cota","data":"2026-01-10","valor":100.00,"url":"https://www.camara.leg.br/1.pdf","correspondencia":"forte","periodo_inicio":null,"descricao":null,"alertas":[{"alerta_id":"a1","sancao_id":"ceis:1"},{"alerta_id":"a2","sancao_id":"cnep:2"}]}],"sancoes":[{"sancao_id":"ceis:1","cadastro":"CEIS","categoria":"Multa","orgao":"CGU","inicio":"2025-01-01","fim":"2027-01-01","alcance":"Todos"},{"sancao_id":"cnep:2","cadastro":"CNEP","categoria":null,"orgao":null,"inicio":"2024-01-01","fim":null,"alcance":null}]}}}'
+        - caminho: casos/detalhe/ab.json
+          conteudo: '{"esquema":1,"bloco":"ab","casos":{"ab0000000002":{"documentos":[{"documento_id":"d2","origem":"emenda","data":"2026-02-10","valor":null,"url":null,"correspondencia":"fraca","periodo_inicio":"2020-01-01","descricao":"empresa baixada","alertas":[{"alerta_id":"a3","sancao_id":null}]}],"sancoes":[]}}}'

@@ -13,16 +13,16 @@ nos marts publicados em 2027-01-01, já descontando os empenhos e liquidações 
 
 | Tipo | Alertas | Documentos | Casos |
 |---|---|---|---|
-| `contrato_fornecedor_sancionado` | 25.515 | 16.526 | 5.559 |
+| `contrato_fornecedor_sancionado` | 25.515 | 16.526 | 5.529 |
 | `emenda_favorecido_sancionado` | 13.226 | 6.882 | 2.069 |
 | `licitacao_vencedor_sancionado` | 6.075 | 939 | 412 |
 | `licitacao_socios_em_comum` | 5.250 | 5.250 | 2.224 |
 | `pagamento_empresa_irregular` | 3.415 | 3.415 | 1.000 |
-| `empresa_recem_aberta` | 2.698 | 2.698 | 1.502 |
+| `empresa_recem_aberta` | 2.698 | 2.698 | 1.499 |
 | `cota_fornecedor_sancionado` | 1.065 | 837 | 310 |
 | `parlamentar_socio_fornecedor` | 345 | 345 | 345 |
 | `cota_documento_invalido` | 73 | 73 | 42 |
-| **Total** | **57.662** | **36.965** | **13.463** |
+| **Total** | **57.662** | **36.965** | **13.430** |
 
 - Um parlamentar tem 1.668 alertas, que são 223 documentos e 6 casos.
 - Um par licitação e empresa chega a 174 alertas (itens × sanções).
@@ -51,7 +51,7 @@ Os números são uma referência: o primeiro pipeline depois do #78 pode mudá-l
 Por que duas abas: com tudo junto e por data, só 3 dos 200 primeiros casos têm parlamentar, porque
 os contratos chegam até 31/12 e as emendas e a cota, até meados do mês.
 
-Por que a linha do tempo não fica na lista: 8.155 dos 13.463 casos têm um só documento, e mais de um
+Por que a linha do tempo não fica na lista: 8.121 dos 13.430 casos têm um só documento, e mais de um
 terço não tem nenhum entre 2024 e 2026.
 
 ## 3. Conceitos
@@ -81,15 +81,15 @@ terço não tem nenhum entre 2024 e 2026.
 - O órgão entra pelo nome normalizado (maiúsculas, sem acento). Se ele mudar de nome na fonte, o
   caso vira outro e o link antigo cai na mensagem da seção 7.
 - **Aba:** contratos, licitações e fatos de `origem = 'contrato'` vão para `orgaos`; o resto, para
-  `parlamentares`. Hoje são ~4.340 e ~9.120 casos.
+  `parlamentares`. Hoje são 4.345 e 9.085 casos.
 
 ## 4. Dados
 
 ### 4.1 Modelos
 
 - `site_alertas` continua com uma linha por alerta e ganha colunas: `caso_id`, `aba`,
-  `documento_id`, `url_documento`, `autor_codigo`, `orgao_nome`, `sancao_id`, os campos da sanção e
-  o início do período que gerou o alerta (`data_situacao` ou `data_abertura`).
+  `origem`, `documento_id`, `url_documento`, `autor_codigo`, `orgao_nome`, `sancao_id`, os campos da
+  sanção e o início do período que gerou o alerta (`data_situacao` ou `data_abertura`).
 - `site_casos` (novo): uma linha por `caso_id`, com documentos distintos, sanções distintas, valor,
   data mais recente e se há correspondência fraca.
 - `site_arquivos_casos` (novo): monta os arquivos abaixo.
@@ -102,46 +102,49 @@ documento tem valor (licitações e sociedades).
 
 | Caminho | Conteúdo | Medido (JSON / gzip) |
 |---|---|---|
-| `casos/indice-parlamentares.json` | Índice da aba | 443 KB / 132 KB |
-| `casos/indice-orgaos.json` | Índice da aba | 785 KB / 217 KB |
-| `casos/detalhe/<xx>.json` | Casos cujo `caso_id` começa por `<xx>` (256 arquivos) | maior: 151 KB / 55 KB |
+| `casos/indice-parlamentares.json` | Índice da aba | 561 KB / 136 KB |
+| `casos/indice-orgaos.json` | Índice da aba | 874 KB / 217 KB |
+| `casos/detalhe/<xx>.json` | Casos cujo `caso_id` começa por `<xx>` (256 arquivos) | maior: 198 KB / 49 KB |
 
 **Índice**, em colunas, para caber no limite e para o `coletor site` não confundir um `caso_id` com
 CPF (ele ignora chaves terminadas em `_id`):
 
 ```json
 {
-  "esquema": 1, "aba": "parlamentares", "total": 2,
+  "esquema": 1, "aba": "parlamentares", "total": 2, "tipos": ["cota_…", "emenda_…"],
   "parlamentares": [
     {"parlamentar_id": "camara:1", "nome": "…", "casa": "camara", "partido": "X", "uf": "SP"}
   ],
   "orgaos": [],
   "empresas": [{"raiz": "11222333", "nome": "…"}],
   "casos": {
-    "caso_id": ["a1…", "b2…"], "tipo": ["…", "…"], "parlamentar": [0, 0], "orgao": [null, null],
+    "caso_id": ["a1…", "b2…"], "tipo": [0, 1], "parlamentar": [0, 0], "orgao": [null, null],
     "empresa": [0, 0], "empresa_2": [null, null], "documentos": [7, 1], "sancoes": [2, 0],
     "valor": [100.0, null], "data": ["2026-12-01", "2026-11-03"], "fraca": [false, false]
   }
 }
 ```
 
-- As colunas de `casos` têm o mesmo tamanho; `parlamentar`, `orgao`, `empresa` e `empresa_2` são
-  posições nas listas. O JSON Schema não expressa isso: o `coletor site` confere as duas coisas.
+- As colunas de `casos` têm o mesmo tamanho; `tipo`, `parlamentar`, `orgao`, `empresa` e
+  `empresa_2` são posições nas listas. O JSON Schema não expressa isso: o `coletor site` confere as
+  duas coisas.
 - Autor de emenda sem parlamentar identificado (bancada, comissão, homônimo) entra em
-  `parlamentares` com `parlamentar_id`, `casa`, `partido` e `uf` nulos. São 687 casos de 74 autores.
+  `parlamentares` com `parlamentar_id`, `casa`, `partido` e `uf` nulos. São 755 casos de 81 nomes.
+- Em 22 casos a fonte não traz nem o autor da emenda: `parlamentar` é nulo também no índice.
 
 **Detalhe:** objeto por `caso_id` com `documentos` e `sancoes`.
 
-- Documento: `documento_id`, `data`, `valor`, `url`, `correspondencia`, `periodo_inicio` e
-  `alertas`, uma lista de pares `alerta_id` e `sancao_id` (nulo nos tipos sem sanção).
-- Sanção: `sancao_id`, `cadastro`, `categoria`, `orgao`, `data_inicio`, `data_fim`, `alcance`.
+- Documento: `documento_id`, `origem`, `data`, `valor`, `url`, `correspondencia`, `periodo_inicio`,
+  `descricao` (a frase do alerta, só nos tipos sem sanção) e `alertas`, uma lista de
+  pares `alerta_id` e `sancao_id` (nulo nos tipos sem sanção).
+- Sanção: `sancao_id`, `cadastro`, `categoria`, `orgao`, `inicio`, `fim`, `alcance`.
 - A `regra` e os textos do tipo vêm do `resumo.json`: `alerta_tipos` ganha `regra`, `casos` e
   `documentos`.
 
 ### 4.3 Arquivos que mudam
 
 - `parlamentar/*.json` e `empresa/*.json` ganham `casos` (`total` e até 200 itens, com os campos do
-  índice por extenso). Hoje o máximo é 47 casos por parlamentar; só uma empresa passa de 200 (230).
+  índice por extenso). Hoje o máximo é 47 casos por parlamentar; só uma empresa passa de 200 (224).
 - `resumo.json` ganha `casos_recentes`: 10 casos da aba Parlamentares, sem correspondência fraca e
   com data até hoje.
 - `alertas`, `alertas_recentes` e `alertas/<tipo>/<n>.json` saem na última etapa da seção 9.
@@ -149,7 +152,10 @@ CPF (ele ignora chaves terminadas em `_id`):
 ### 4.4 Limites
 
 Valem os atuais: 2 MB por arquivo e 500 KB em gzip. O `coletor site` passa a avisar em 80% do
-limite, porque estourá-lo impede a atualização do site inteiro. O índice de órgãos usa 39% e 43%.
+limite, porque estourá-lo impede a atualização do site inteiro. O índice de órgãos usa 44% e 43%. Cinco
+arquivos já passam de 80% por causa de dados anteriores a esta spec: um bloco da busca de empresas
+(87%) e quatro blocos de empresa (80% a 88%, dos quais ~4 pontos são dos casos). A limpeza da seção 9
+devolve espaço aos de empresa.
 
 ## 5. Tela de alertas
 
@@ -202,7 +208,7 @@ marcas em âmbar, que o `DESIGN.md` permite em marcações pequenas.
 - Faixa: "Cada caso é um indício a verificar, não uma acusação." Em 390 px: "Indício a verificar,
   não acusação." Fica no topo da lista nas quatro telas.
 - Correspondência fraca deixa de ser um grupo separado. A linha mostra "Correspondência fraca" em
-  texto, e o detalhe explica o motivo e marca os documentos atingidos (456 casos, 415 deles só com
+  texto, e o detalhe explica o motivo e marca os documentos atingidos (450 casos, 387 deles só com
   documentos assim).
 - "Como cada alerta é gerado" vai para o fim de `/alertas`, com link a partir da faixa.
 
@@ -213,7 +219,7 @@ Todo documento tem link. Sem endereço exato, vale a página de consulta de hoje
 | Documento | Link | Situação |
 |---|---|---|
 | Contrato do PNCP | `pncp.gov.br/app/contratos/<cnpj>/<ano>/<sequencial>` | Chave conferida na API em 2 contratos |
-| Cota da Câmara | `url_documento` (PDF da nota) | Existe em 3.916 de 4.739 documentos |
+| Cota da Câmara | `url_documento` (PDF da nota ou página da nota eletrônica) | Existe em 3.916 dos 5.466 documentos de cota |
 | Pagamento de emenda | `portaldatransparencia.gov.br/despesas/pagamento/<código>` | **A conferir** num navegador |
 | Cota do Senado, contrato e licitação da CGU | Página de consulta | Como hoje |
 

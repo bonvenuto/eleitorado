@@ -70,6 +70,47 @@ def test_esquema_aceita_cnpj_alfanumerico():
     assert list(validadores["empresa"].iter_errors(documento)) == []
 
 
+def test_esquema_recusa_campo_a_mais_num_caso():
+    validadores = carregar_validadores(ESQUEMAS)
+    documento = _exemplos()["parlamentar/camara-900001.json"]
+    documento["casos"]["itens"][0]["inventado"] = 1
+    assert list(validadores["parlamentar"].iter_errors(documento))
+
+
+@pytest.mark.parametrize(
+    ("caminho", "campo"),
+    [
+        ("parlamentar/camara-900001.json", "casos"),
+        ("resumo.json", "casos_recentes"),
+    ],
+)
+def test_casos_sao_opcionais_enquanto_o_site_no_ar_nao_os_usa(caminho, campo):
+    validadores = carregar_validadores(ESQUEMAS)
+    documento = _exemplos()[caminho]
+    del documento[campo]
+    assert list(validadores[tipo_do_caminho(caminho)].iter_errors(documento)) == []
+
+
+def test_exemplos_de_casos_combinam_entre_si():
+    """O detalhe de cada caso do índice existe, no bloco certo, com as quantidades do índice."""
+    exemplos = _exemplos()
+    no_indice = {}
+    for aba in ("parlamentares", "orgaos"):
+        casos = exemplos[f"casos/indice-{aba}.json"]["casos"]
+        for caso_id, documentos, sancoes in zip(
+            casos["caso_id"], casos["documentos"], casos["sancoes"], strict=True
+        ):
+            no_indice[caso_id] = (documentos, sancoes)
+    no_detalhe = {}
+    for caminho, documento in exemplos.items():
+        if caminho.startswith("casos/detalhe/"):
+            assert caminho == f"casos/detalhe/{documento['bloco']}.json"
+            for caso_id, caso in documento["casos"].items():
+                assert caso_id.startswith(documento["bloco"])
+                no_detalhe[caso_id] = (len(caso["documentos"]), len(caso["sancoes"]))
+    assert no_detalhe == no_indice
+
+
 # ---- gerar_site
 
 
@@ -137,6 +178,32 @@ def test_caminho_invalido(tmp_path, caminho):
 def test_arquivo_grande_demais(tmp_path):
     with pytest.raises(ErroSite, match="gzip"):
         gerar_site(_banco(tmp_path, _exemplos()), tmp_path / "publico", ESQUEMAS, limite_gzip=100)
+
+
+def test_indice_com_posicao_fora_da_lista(tmp_path):
+    arquivos = _exemplos()
+    indice = arquivos["casos/indice-orgaos.json"]
+    indice["casos"]["empresa_2"][1] = len(indice["empresas"])
+    with pytest.raises(ErroSite, match="coluna empresa_2 com posição fora de empresas"):
+        gerar_site(_banco(tmp_path, arquivos), tmp_path / "publico", ESQUEMAS)
+
+
+def test_indice_com_coluna_de_outro_tamanho(tmp_path):
+    arquivos = _exemplos()
+    arquivos["casos/indice-parlamentares.json"]["casos"]["valor"].pop()
+    with pytest.raises(ErroSite, match=r"coluna valor com 1 de 2 caso"):
+        gerar_site(_banco(tmp_path, arquivos), tmp_path / "publico", ESQUEMAS)
+
+
+def test_avisa_perto_do_limite_sem_falhar(tmp_path, caplog):
+    exemplos = _exemplos()
+    maior = max(len(json.dumps(d, ensure_ascii=False).encode()) for d in exemplos.values())
+    publico = tmp_path / "publico"
+    banco = _banco(tmp_path, exemplos)
+    gerar_site(banco, publico, ESQUEMAS, limite_descomprimido=maior * 2)
+    assert "perto do limite" not in caplog.text
+    gerar_site(banco, publico, ESQUEMAS, limite_descomprimido=maior + 1)
+    assert "perto do limite" in caplog.text
 
 
 def test_sem_resumo_falha(tmp_path):

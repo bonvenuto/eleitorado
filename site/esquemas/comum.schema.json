@@ -56,6 +56,49 @@
         "itens": { "type": "array", "items": { "$ref": "#/$defs/alerta" } }
       }
     },
+    "booleano": { "type": "boolean" },
+    "casa_ou_nulo": { "enum": ["camara", "senado", null] },
+    "tipo": { "type": "string", "pattern": "^[a-z_]+$" },
+    "aba": { "enum": ["parlamentares", "orgaos"] },
+    "caso_id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+    "caso": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caso_id", "aba", "tipo", "parlamentar_id", "parlamentar_nome", "casa", "partido", "uf",
+        "orgao_nome", "cnpj_raiz", "empresa_nome", "cnpj_raiz_2", "empresa_nome_2", "documentos",
+        "sancoes", "valor", "data", "fraca"
+      ],
+      "properties": {
+        "caso_id": { "$ref": "#/$defs/caso_id" },
+        "aba": { "$ref": "#/$defs/aba" },
+        "tipo": { "$ref": "#/$defs/tipo" },
+        "parlamentar_id": { "$ref": "#/$defs/parlamentar_id_ou_nulo" },
+        "parlamentar_nome": { "$ref": "#/$defs/texto_ou_nulo" },
+        "casa": { "$ref": "#/$defs/casa_ou_nulo" },
+        "partido": { "$ref": "#/$defs/texto_ou_nulo" },
+        "uf": { "$ref": "#/$defs/texto_ou_nulo" },
+        "orgao_nome": { "$ref": "#/$defs/texto_ou_nulo" },
+        "cnpj_raiz": { "$ref": "#/$defs/raiz_ou_nulo" },
+        "empresa_nome": { "$ref": "#/$defs/texto_ou_nulo" },
+        "cnpj_raiz_2": { "$ref": "#/$defs/raiz_ou_nulo" },
+        "empresa_nome_2": { "$ref": "#/$defs/texto_ou_nulo" },
+        "documentos": { "$ref": "#/$defs/inteiro" },
+        "sancoes": { "$ref": "#/$defs/inteiro" },
+        "valor": { "$ref": "#/$defs/valor_ou_nulo" },
+        "data": { "$ref": "#/$defs/data_ou_nulo" },
+        "fraca": { "$ref": "#/$defs/booleano" }
+      }
+    },
+    "casos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "itens"],
+      "properties": {
+        "total": { "$ref": "#/$defs/inteiro" },
+        "itens": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/caso" } }
+      }
+    },
     "parlamentar_resumo": {
       "type": "object",
       "additionalProperties": false,

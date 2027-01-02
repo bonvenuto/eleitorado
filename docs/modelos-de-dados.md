@@ -1134,15 +1134,28 @@ Ficam no R2 em `site/`, em gzip (`Content-Encoding: gzip`), fora do `manifesto.j
 
 | Caminho | Conteúdo |
 |---|---|
-| `site/resumo.json` | Números da capa, tipos de alerta (texto do seed `site_alerta_tipos`), alertas recentes, situação das fontes |
+| `site/resumo.json` | Números da capa, tipos de alerta (texto do seed `site_alerta_tipos`), alertas e casos recentes, situação das fontes |
 | `site/busca/parlamentares.json` | Todos os parlamentares |
 | `site/busca/empresas/p_<abc>.json` | Empresas com uma palavra da razão social começando por `<abc>` (blocos grandes subdivididos em 4 letras) |
-| `site/parlamentar/<casa>-<id>.json` | Cota, emendas e alertas de um parlamentar |
-| `site/empresa/b_<abc>.json` | Empresas cuja raiz do CNPJ começa por `<abc>`: cadastro, o que recebeu, sanções e alertas |
-| `site/alertas/<tipo>/<n>.json` | Alertas de um tipo, 500 por página |
+| `site/parlamentar/<casa>-<id>.json` | Cota, emendas, alertas e casos de um parlamentar |
+| `site/empresa/b_<abc>.json` | Empresas cuja raiz do CNPJ começa por `<abc>`: cadastro, o que recebeu, sanções, alertas e casos |
+| `site/alertas/<tipo>/<n>.json` | Alertas de um tipo, 500 por página (sai quando as telas passarem a usar os casos) |
+| `site/casos/indice-<aba>.json` | Todos os casos de `parlamentares` (cota, emendas, sociedades) ou de `orgaos` (contratos e licitações), em colunas |
+| `site/casos/detalhe/<xx>.json` | Documentos e sanções dos casos cujo `caso_id` começa por `<xx>` |
+
+Um **caso** reúne os documentos do mesmo tipo de alerta, com a mesma empresa e o mesmo parlamentar,
+autor de emenda ou órgão. Os marts continuam com uma linha por alerta (documento × sanção); só os
+modelos `site_casos` e `site_arquivos_casos` agrupam. O valor do caso soma cada documento uma vez, e a
+data ignora datas futuras (erro de digitação na fonte). O `caso_id` faz parte dos endereços do site:
+mudar a macro `site_caso_id` quebra os links já compartilhados. O teste `site_casos_reconciliacao`
+confere que todo alerta de `site_alertas` aparece no detalhe exatamente uma vez.
+
+O `coletor site` avisa no log quando um arquivo passa de 80% do limite (2 MB, ou 500 KB em gzip): acima
+do limite, o site inteiro deixa de ser atualizado.
 
 O formato de cada arquivo está nos JSON Schemas de `site/esquemas/`; há exemplos em
-`site/exemplos/`. Desenho em `docs/superpowers/specs/2026-10-07-site-publico-design.md`.
+`site/exemplos/`. Desenho em `docs/superpowers/specs/2026-10-07-site-publico-design.md`
+e `docs/superpowers/specs/2027-01-02-alertas-por-caso-design.md`.
 
 ## Camada intermediate
 

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eleitorado.pages.dev/esquemas/casos-detalhe.schema.json",
+  "title": "casos/detalhe/<xx>.json: documentos e sanções dos casos cujo caso_id começa pelo bloco",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["esquema", "bloco", "casos"],
+  "properties": {
+    "esquema": { "$ref": "comum.schema.json#/$defs/esquema" },
+    "bloco": { "type": "string", "pattern": "^[0-9a-f]{2}$" },
+    "casos": {
+      "type": "object",
+      "propertyNames": { "$ref": "comum.schema.json#/$defs/caso_id" },
+      "additionalProperties": { "$ref": "#/$defs/detalhe" }
+    }
+  },
+  "$defs": {
+    "detalhe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["documentos", "sancoes"],
+      "properties": {
+        "documentos": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/documento" } },
+        "sancoes": { "type": "array", "items": { "$ref": "#/$defs/sancao" } }
+      }
+    },
+    "documento": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documento_id", "origem", "data", "valor", "url", "correspondencia", "periodo_inicio",
+        "descricao", "alertas"
+      ],
+      "properties": {
+        "documento_id": { "$ref": "comum.schema.json#/$defs/texto" },
+        "origem": { "enum": ["cota", "emenda", "contrato", "licitacao", "sociedade"] },
+        "data": { "$ref": "comum.schema.json#/$defs/data_ou_nulo" },
+        "valor": { "$ref": "comum.schema.json#/$defs/valor_ou_nulo" },
+        "url": { "type": ["string", "null"], "pattern": "^https://" },
+        "correspondencia": { "enum": ["forte", "fraca"] },
+        "periodo_inicio": { "$ref": "comum.schema.json#/$defs/data_ou_nulo" },
+        "descricao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+        "alertas": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["alerta_id", "sancao_id"],
+            "properties": {
+              "alerta_id": { "$ref": "comum.schema.json#/$defs/texto" },
+              "sancao_id": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" }
+            }
+          }
+        }
+      }
+    },
+    "sancao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sancao_id", "cadastro", "categoria", "orgao", "inicio", "fim", "alcance"],
+      "properties": {
+        "sancao_id": { "$ref": "comum.schema.json#/$defs/texto" },
+        "cadastro": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+        "categoria": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+        "orgao": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+        "inicio": { "$ref": "comum.schema.json#/$defs/data_ou_nulo" },
+        "fim": { "$ref": "comum.schema.json#/$defs/data_ou_nulo" },
+        "alcance": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" }
+      }
+    }
+  }
+}

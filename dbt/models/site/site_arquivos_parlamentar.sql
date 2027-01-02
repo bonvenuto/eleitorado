@@ -1,6 +1,6 @@
 -- Um arquivo por parlamentar (`parlamentar/<casa>-<id>.json`, spec do site, seção 4.2): cota por
 -- ano, por categoria e os 20 maiores fornecedores; emendas de autoria por ano e os 20 maiores
--- favorecidos; alertas (os `site_max_alertas` mais recentes e o total).
+-- favorecidos; alertas e casos (os `site_max_alertas` mais recentes de cada um e o total).
 with cota as (
     select * from {{ ref('site_cota') }}
 ),
@@ -104,6 +104,24 @@ alertas as (
         where parlamentar_id is not null
     )
     group by parlamentar_id
+),
+
+casos as (
+    select
+        parlamentar_id,
+        count(*) as total,
+        list({{ site_caso_json() }} order by {{ site_ordem_casos() }})
+            filter (where ordem <= {{ var('site_max_alertas') }}) as itens
+    from (
+        select
+            *,
+            row_number() over (
+                partition by parlamentar_id order by {{ site_ordem_casos() }}
+            ) as ordem
+        from {{ ref('site_casos') }}
+        where parlamentar_id is not null
+    )
+    group by parlamentar_id
 )
 
 select
@@ -135,10 +153,13 @@ select
             'por_ano': coalesce(ea.itens, []),
             'favorecidos': coalesce(ef.itens, [])
         },
-        'alertas': {'total': coalesce(al.total, 0), 'itens': coalesce(al.itens, [])}
+        'alertas': {'total': coalesce(al.total, 0), 'itens': coalesce(al.itens, [])},
+        'casos': {'total': coalesce(cs.total, 0), 'itens': coalesce(cs.itens, [])}
     })::varchar as conteudo,
     coalesce(al.total, 0) as alertas_total,
     coalesce(len(al.itens), 0) as alertas_no_arquivo,
+    coalesce(cs.total, 0) as casos_total,
+    coalesce(len(cs.itens), 0) as casos_no_arquivo,
     coalesce(len(cf.itens), 0) as fornecedores_no_arquivo
 from {{ ref('dim_parlamentar') }} as p
 left join cota_total as ct on ct.parlamentar_id = p.parlamentar_id
@@ -148,3 +169,4 @@ left join cota_fornecedor as cf on cf.parlamentar_id = p.parlamentar_id
 left join emendas_ano as ea on ea.parlamentar_id = p.parlamentar_id
 left join emendas_favorecido as ef on ef.parlamentar_id = p.parlamentar_id
 left join alertas as al on al.parlamentar_id = p.parlamentar_id
+left join casos as cs on cs.parlamentar_id = p.parlamentar_id

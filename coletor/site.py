@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import logging
 import re
 import shutil
 import time
@@ -20,14 +21,35 @@ from typing import Any
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
-TIPOS = ("resumo", "busca-parlamentares", "busca-empresas", "parlamentar", "empresa", "alertas")
+log = logging.getLogger(__name__)
+
+TIPOS = (
+    "resumo",
+    "busca-parlamentares",
+    "busca-empresas",
+    "parlamentar",
+    "empresa",
+    "alertas",
+    "casos-indice",
+    "casos-detalhe",
+)
 OBRIGATORIOS = ("resumo", "busca-parlamentares")
 LIMITE_DESCOMPRIMIDO = 2_000_000
 LIMITE_GZIP = 500_000
+# um arquivo que cresce todo dia avisa no log antes de travar a publicação do site
+AVISO_DO_LIMITE = 0.8
 # os blocos de empresa e de busca de empresa são milhares: o esquema é conferido numa amostra
 AMOSTRADOS = ("empresa", "busca-empresas")
 AMOSTRA = 20
 CAMINHO = re.compile(r"^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.json$")
+# colunas do índice de casos que guardam a posição numa lista do próprio arquivo
+POSICOES_DO_INDICE = {
+    "tipo": "tipos",
+    "parlamentar": "parlamentares",
+    "orgao": "orgaos",
+    "empresa": "empresas",
+    "empresa_2": "empresas",
+}
 # o mesmo padrão do teste `sem_cpf_completo` do dbt
 CPF = re.compile(r"(^|[^0-9])[0-9]{3}\.?[0-9]{3}\.?[0-9]{3}-?[0-9]{2}([^0-9]|$)")
 
@@ -46,6 +68,8 @@ def tipo_do_caminho(caminho: str) -> str:
         ("parlamentar/", "parlamentar"),
         ("empresa/", "empresa"),
         ("alertas/", "alertas"),
+        ("casos/indice-", "casos-indice"),
+        ("casos/detalhe/", "casos-detalhe"),
     ):
         if caminho.startswith(prefixo):
             return tipo
@@ -81,6 +105,26 @@ def _textos(valor: Any) -> Iterator[str]:
             yield from _textos(item)
 
 
+def _conferir_indice(caminho: str, documento: dict[str, Any]) -> None:
+    """O que o JSON Schema não alcança: colunas do mesmo tamanho e posições que existem nas listas.
+    Uma coluna desalinhada ligaria um caso ao parlamentar errado."""
+    colunas = documento["casos"]
+    for nome, coluna in colunas.items():
+        if len(coluna) != documento["total"]:
+            raise ErroSite(
+                f"{caminho}: coluna {nome} com {len(coluna)} de {documento['total']} caso(s)"
+            )
+    for nome, lista in POSICOES_DO_INDICE.items():
+        tamanho = len(documento[lista])
+        if any(posicao is not None and posicao >= tamanho for posicao in colunas[nome]):
+            raise ErroSite(f"{caminho}: coluna {nome} com posição fora de {lista}")
+
+
+def _avisar_tamanho(caminho: str, bytes_: int, limite: int, medida: str) -> None:
+    if bytes_ > limite * AVISO_DO_LIMITE:
+        log.warning("%s: %d bytes%s, perto do limite de %d", caminho, bytes_, medida, limite)
+
+
 def _conferir(
     caminho: str,
     conteudo: str,
@@ -97,6 +141,8 @@ def _conferir(
     comprimido = gzip.compress(dados, compresslevel=9, mtime=0)
     if len(comprimido) > limite_gzip:
         raise ErroSite(f"{caminho}: {len(comprimido)} bytes em gzip (limite {limite_gzip})")
+    _avisar_tamanho(caminho, len(dados), limite_descomprimido, "")
+    _avisar_tamanho(caminho, len(comprimido), limite_gzip, " em gzip")
     documento = json.loads(conteudo)
     # a mensagem não traz o texto: o log do Actions é público
     if any(CPF.search(texto) for texto in _textos(documento)):
@@ -105,6 +151,8 @@ def _conferir(
         erro = next(iter(sorted(validador.iter_errors(documento), key=lambda e: e.json_path)), None)
         if erro is not None:
             raise ErroSite(f"{caminho}: fora do esquema em {erro.json_path}: {erro.message}")
+        if tipo_do_caminho(caminho) == "casos-indice":
+            _conferir_indice(caminho, documento)
     return comprimido
 
 

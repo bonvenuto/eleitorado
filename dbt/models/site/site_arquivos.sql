@@ -9,3 +9,5 @@ union all
 select caminho, conteudo from {{ ref('site_arquivos_empresa') }}
 union all
 select caminho, conteudo from {{ ref('site_arquivos_alertas') }}
+union all
+select caminho, conteudo from {{ ref('site_arquivos_casos') }}

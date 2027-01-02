@@ -46,7 +46,10 @@
           "explicacao": { "$ref": "comum.schema.json#/$defs/texto" },
           "cautela": { "$ref": "comum.schema.json#/$defs/texto" },
           "ordem": { "type": "integer" },
-          "quantidade": { "$ref": "comum.schema.json#/$defs/inteiro" }
+          "quantidade": { "$ref": "comum.schema.json#/$defs/inteiro" },
+          "casos": { "$ref": "comum.schema.json#/$defs/inteiro" },
+          "documentos": { "$ref": "comum.schema.json#/$defs/inteiro" },
+          "regra": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" }
         }
       }
     },
@@ -54,6 +57,11 @@
       "type": "array",
       "maxItems": 20,
       "items": { "$ref": "comum.schema.json#/$defs/alerta" }
+    },
+    "casos_recentes": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "$ref": "comum.schema.json#/$defs/caso" }
     },
     "fontes": {
       "type": "array",

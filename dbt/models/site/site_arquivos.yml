@@ -50,3 +50,49 @@ unit_tests:
       rows:
         - {caminho: alertas/cota_documento_invalido/1.json}
         - {caminho: alertas/cota_documento_invalido/2.json}
+
+  - name: site_resumo_casos_recentes_e_totais
+    description: >
+      O início mostra casos de parlamentares, com data e sem correspondência fraca, do mais recente ao
+      mais antigo. Cada tipo traz alertas, documentos e casos, e zero quando não tem nenhum.
+    model: site_arquivos_resumo
+    given:
+      - input: ref('site_alerta_tipos')
+        rows:
+          - {tipo: x, titulo: X, ordem: 1}
+          - {tipo: y, titulo: Y, ordem: 2}
+      - input: ref('site_alertas')
+        rows:
+          - {alerta_id: a1, tipo: x, correspondencia: forte, regra: r}
+          - {alerta_id: a2, tipo: x, correspondencia: forte, regra: r}
+          - {alerta_id: a3, tipo: x, correspondencia: forte, regra: r}
+      - input: ref('site_casos')
+        rows:
+          - {caso_id: c1, aba: parlamentares, tipo: x, documentos: 1, data: '2026-01-01', fraca: false}
+          - {caso_id: c2, aba: parlamentares, tipo: x, documentos: 1, data: '2026-02-01', fraca: false}
+          - {caso_id: c3, aba: parlamentares, tipo: x, documentos: 0, data: '2026-03-01', fraca: true}
+          - {caso_id: c4, aba: parlamentares, tipo: x, documentos: 0, data: null, fraca: false}
+          - {caso_id: c5, aba: orgaos, tipo: x, documentos: 0, data: '2026-04-01', fraca: false}
+      - input: ref('fct_despesa_cota_parlamentar')
+        rows: []
+      - input: ref('fct_emenda_pagamento')
+        rows: []
+      - input: ref('fct_contrato_federal')
+        rows: []
+      - input: ref('dim_empresa')
+        rows: []
+      - input: ref('dim_parlamentar')
+        rows: []
+      - input: ref('site_cota')
+        rows: []
+      - input: ref('site_emendas')
+        rows: []
+      - input: ref('site_contratos')
+        rows: []
+      - input: ref('monitor_fontes')
+        rows: []
+      - input: ref('alerta_fonte_reduzida')
+        rows: []
+    expect:
+      rows:
+        - {caminho: resumo.json, casos_recentes: c2 c1, totais_por_tipo: 'x 3 2 5, y 0 0 0'}

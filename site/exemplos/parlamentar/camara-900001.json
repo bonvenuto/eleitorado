@@ -88,5 +88,30 @@
         "regra": "Despesa de cota com fornecedor que tinha sanção vigente (CEIS ou CNEP) na data de emissão do documento"
       }
     ]
+  },
+  "casos": {
+    "total": 1,
+    "itens": [
+      {
+        "caso_id": "a10000000001",
+        "aba": "parlamentares",
+        "tipo": "cota_fornecedor_sancionado",
+        "parlamentar_id": "camara:900001",
+        "parlamentar_nome": "ANA EXEMPLO",
+        "casa": "camara",
+        "partido": "PEX",
+        "uf": "DF",
+        "orgao_nome": null,
+        "cnpj_raiz": "11222333",
+        "empresa_nome": "EMPRESA EXEMPLO LTDA",
+        "cnpj_raiz_2": null,
+        "empresa_nome_2": null,
+        "documentos": 1,
+        "sancoes": 2,
+        "valor": 1200.0,
+        "data": "2026-08-14",
+        "fraca": false
+      }
+    ]
   }
 }
