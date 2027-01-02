@@ -128,4 +128,5 @@ e decidir se o job `site` do CI entra no ruleset da `main`.
   parlamentares por estado): spec em
   `docs/superpowers/specs/2027-01-02-redesenho-do-site-design.md`, aprovada. Sai junto
   com as telas dos alertas por caso. Séries do resumo no plano 13
-  (`docs/superpowers/plans/2027-01-02-plano-13-series-do-resumo.md`).
+  (`docs/superpowers/plans/2027-01-02-plano-13-series-do-resumo.md`),
+  base visual no plano 14 (`docs/superpowers/plans/2027-01-02-plano-14-base-visual.md`).

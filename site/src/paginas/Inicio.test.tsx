@@ -62,16 +62,6 @@ describe('página inicial', () => {
     )
   })
 
-  it('data da atualização e até quando vai cada fonte', async () => {
-    renderizarSite('/')
-    expect(await screen.findByText('Dados atualizados em 07/10/2026 às 08:02.')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Cota até 01/09/2026, emendas até 03/10/2026, contratos até 05/10/2026; Receita Federal: setembro de 2026.',
-      ),
-    ).toBeInTheDocument()
-  })
-
   it('sem o resumo, a busca continua e o resto avisa', async () => {
     servir({ 'resumo.json': REDE })
     renderizarSite('/')

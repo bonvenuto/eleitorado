@@ -18,22 +18,19 @@ interface PropsPaginacao {
   paginas: number
 }
 
-const BOTAO =
-  'inline-flex min-h-11 items-center rounded-full border border-hairline/40 px-3.5 no-underline'
-
 function Paginacao({ nome, tipo, pagina, paginas }: PropsPaginacao) {
   return (
     <nav aria-label={nome} className="flex flex-wrap items-center gap-4">
       {pagina > 1 && (
-        <Link to={rotaAlertas(tipo, pagina - 1)} className={BOTAO}>
+        <Link to={rotaAlertas(tipo, pagina - 1)} className="botao">
           Página anterior
         </Link>
       )}
-      <p className="text-ash">
+      <p className="text-tinta-2">
         Página {pagina} de {paginas}
       </p>
       {pagina < paginas && (
-        <Link to={rotaAlertas(tipo, pagina + 1)} className={BOTAO}>
+        <Link to={rotaAlertas(tipo, pagina + 1)} className="botao">
           Próxima página
         </Link>
       )}
@@ -55,7 +52,7 @@ function PaginaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
     vazio ? Promise.resolve(null) : carregarAlertas(tipo.tipo, pagina),
   )
   if (vazio) {
-    return <p className="text-ash">Nenhum alerta deste tipo nos dados de {formatarInstante(geradoEm)}.</p>
+    return <p className="text-tinta-2">Nenhum alerta deste tipo nos dados de {formatarInstante(geradoEm)}.</p>
   }
   if (estado.estado === 'carregando') {
     // com a altura da tela, o título da lista já pode ir para o topo antes de os dados chegarem
@@ -72,7 +69,7 @@ function PaginaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
   if (!atual) return null
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-ash">{contar(atual.total, 'alerta', 'alertas')} deste tipo.</p>
+      <p className="text-tinta-2">{contar(atual.total, 'alerta', 'alertas')} deste tipo.</p>
       {atual.paginas > 1 && (
         <Paginacao
           nome="Paginação, antes da lista"
@@ -114,7 +111,7 @@ function ListaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
 
   return (
     <>
-      <nav aria-label="Tipos de alerta" className="mt-16">
+      <nav aria-label="Tipos de alerta" className="mt-10 md:mt-14">
         <ul className="flex flex-wrap gap-2">
           {tipos.map((t) => {
             const atual = t.tipo === tipo.tipo
@@ -123,8 +120,8 @@ function ListaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
                 <Link
                   to={rotaAlertas(t.tipo)}
                   aria-current={atual ? 'page' : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-caption no-underline ${
-                    atual ? 'border-snow-white bg-snow-white text-graphite' : 'border-hairline/40'
+                  className={`inline-flex min-h-11 items-center rounded-campo border px-3.5 py-1.5 text-apoio no-underline ${
+                    atual ? 'border-marca bg-marca text-papel' : 'border-borda bg-papel text-tinta'
                   }`}
                 >
                   {t.titulo} ({contar(t.quantidade, 'alerta', 'alertas')})
@@ -165,20 +162,20 @@ export function PaginaAlertas() {
   return (
     <>
       <header className="flex max-w-3xl flex-col gap-4">
-        <h1 className="text-heading-sm font-medium sm:text-heading-lg">Alertas automáticos</h1>
-        <p className="text-ash">{AVISO_ALERTA}</p>
+        <h1 className="titulo-pagina">Alertas automáticos</h1>
+        <p className="text-tinta-2">{AVISO_ALERTA}</p>
       </header>
 
       <Secao titulo="Como cada alerta é gerado">
         <div className="grid gap-4 sm:grid-cols-2">
           {tipos.map((t) => (
-            <div key={t.tipo} className="flex flex-col gap-2 rounded-cartao bg-graphite p-7">
-              <h3 className="font-geist text-subheading font-medium">{t.titulo}</h3>
+            <div key={t.tipo} className="quadro flex flex-col gap-2">
+              <h3 className="text-subtitulo font-semibold">{t.titulo}</h3>
               <p>{t.explicacao}</p>
-              <p className="text-ash">
-                <strong className="text-bone">Cuidado:</strong> {t.cautela}
+              <p className="text-tinta-2">
+                <strong className="text-tinta">Cuidado:</strong> {t.cautela}
               </p>
-              <p className="text-caption text-ash">{contar(t.quantidade, 'alerta', 'alertas')}</p>
+              <p className="text-apoio text-tinta-2">{contar(t.quantidade, 'alerta', 'alertas')}</p>
             </div>
           ))}
         </div>

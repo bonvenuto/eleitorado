@@ -49,10 +49,41 @@ describe('layout', () => {
     expect(document.getElementById('conteudo')?.tagName).toBe('MAIN')
   })
 
+  it('botão de tema: diz para qual muda e muda', async () => {
+    const { usuario } = renderizarSite('/sobre')
+    await usuario.click(screen.getByRole('button', { name: 'Tema escuro' }))
+    expect(document.documentElement).toHaveAttribute('data-tema', 'escuro')
+    await usuario.click(screen.getByRole('button', { name: 'Tema claro' }))
+    expect(document.documentElement).not.toHaveAttribute('data-tema')
+  })
+
+  it('rodapé: fontes, datas dos dados e privacidade em todas as páginas', async () => {
+    renderizarSite('/sobre')
+    const rodape = screen.getByRole('contentinfo')
+    expect(rodape).toHaveTextContent('Sem cookies e sem rastreamento.')
+    expect(rodape).toHaveTextContent('Câmara, Senado, CGU, PNCP, IBGE e Receita Federal')
+    expect(
+      await within(rodape).findByText('Dados atualizados em 07/10/2026 às 08:02.'),
+    ).toBeInTheDocument()
+    expect(rodape).toHaveTextContent(
+      'Cota até 01/09/2026, emendas até 03/10/2026, contratos até 05/10/2026; Receita Federal: setembro de 2026.',
+    )
+  })
+
+  it('sem o resumo, o rodapé fica sem as datas', async () => {
+    servir({ 'resumo.json': REDE })
+    renderizarSite('/sobre')
+    await screen.findByText('Dados indisponíveis no momento.')
+    const rodape = screen.getByRole('contentinfo')
+    expect(rodape).toHaveTextContent('Sem cookies e sem rastreamento.')
+    expect(rodape).not.toHaveTextContent('Dados atualizados')
+  })
+
   it('rota que não existe: 404 com a busca', () => {
     renderizarSite('/nada/aqui')
     expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument()
-    expect(screen.getByRole('searchbox')).toBeInTheDocument()
+    const pagina = screen.getByRole('main')
+    expect(within(pagina).getByRole('searchbox')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute('href', '/')
     expect(document.title).toBe('Página não encontrada · Eleitorado')
   })

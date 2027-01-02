@@ -94,6 +94,7 @@ mesmo eixo).
 - **Busca do topo:** mostra os resultados num painel abaixo do campo, com as mesmas regras da
   `CaixaBusca`. Não usa `?q=`, que em `/alertas` pertence à lista. Não aparece no início, que já
   tem a busca grande.
+- Abaixo de 1.024 px a busca do topo não cabe, e a lupa aparece no lugar.
 - **Tema:** o botão diz para qual tema muda. Um arquivo próprio, `public/tema.js`, aplica a escolha
   antes do primeiro desenho; a CSP não permite script no HTML.
 - **Rodapé:** fontes oficiais, datas dos dados, "Sem cookies e sem rastreamento" e link para Sobre.

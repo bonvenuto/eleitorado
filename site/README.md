@@ -4,7 +4,7 @@ Frontend estático do eleitorado (Vite + React + TypeScript), publicado pela Clo
 cada push na `main`. Ele só lê os arquivos JSON que o pipeline publica em `site/` no R2.
 
 - Desenho: `docs/superpowers/specs/2026-10-07-site-publico-design.md`.
-- Visual: `DESIGN.md` (as adaptações do topo prevalecem).
+- Visual: `DESIGN.md`.
 - Contrato dos dados: `esquemas/` (JSON Schemas) e `exemplos/` (dados fictícios no layout do R2).
 
 ## Rodar
@@ -29,7 +29,8 @@ Com os dados reais: `VITE_DADOS_URL=https://pub-e140b10136c94c9eb7cdb0a31fe603f3
   `dbt/models/site/site_arquivos_busca.sql`.
 - `src/componentes/`, `src/paginas/`: telas. Todo alerta passa por `componentes/Alertas.tsx`
   (aviso fixo, explicação do tipo, correspondência fraca à parte).
-- `public/_redirects` (rotas da SPA) e `public/_headers` (CSP: se o endereço dos dados mudar,
+- `src/tema.ts` e `public/tema.js`: tema claro e escuro, a única coisa guardada no navegador.
+- `wrangler.jsonc` (rotas da SPA) e `public/_headers` (CSP: se o endereço dos dados mudar,
   mude o `connect-src`).
 
 ## Mudança no formato dos dados

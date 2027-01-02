@@ -31,15 +31,15 @@ export function CartaoAlerta({ alerta, tipo, geradoEm }: PropsCartao) {
     { raiz: alerta.cnpj_raiz_2, nome: alerta.empresa_nome_2 },
   ].filter((e): e is { raiz: string; nome: string | null } => e.raiz !== null)
   return (
-    <article aria-labelledby={idTitulo} className="flex flex-col gap-3 rounded-cartao bg-graphite p-7">
+    <article aria-labelledby={idTitulo} className="quadro flex flex-col gap-3">
       <p>
         <span className="selo-alerta">Alerta</span>
       </p>
-      <h3 id={idTitulo} className="font-geist text-subheading font-medium">
+      <h3 id={idTitulo} className="text-subtitulo font-semibold">
         {tipo?.titulo ?? alerta.tipo}
       </h3>
       <p>{alerta.descricao}</p>
-      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-ash">
+      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-tinta-2">
         {alerta.data && (
           <div className="flex gap-1">
             <dt>Data do fato:</dt>
@@ -73,18 +73,18 @@ export function CartaoAlerta({ alerta, tipo, geradoEm }: PropsCartao) {
         </p>
       )}
       {tipo && (
-        <p className="text-ash">
-          <strong className="text-bone">O que é:</strong> <span>{tipo.explicacao}</span>
+        <p className="text-tinta-2">
+          <strong className="text-tinta">O que é:</strong> <span>{tipo.explicacao}</span>
         </p>
       )}
       {tipo && (
-        <p className="text-ash">
-          <strong className="text-bone">Cuidado:</strong> <span>{tipo.cautela}</span>
+        <p className="text-tinta-2">
+          <strong className="text-tinta">Cuidado:</strong> <span>{tipo.cautela}</span>
         </p>
       )}
-      <p className="text-ash">Regra: {alerta.regra}</p>
-      <p className="text-ash">{AVISO_ALERTA}</p>
-      <p className="text-caption text-ash">
+      <p className="text-tinta-2">Regra: {alerta.regra}</p>
+      <p className="text-tinta-2">{AVISO_ALERTA}</p>
+      <p className="text-apoio text-tinta-2">
         Dados de {formatarInstante(geradoEm)} ·{' '}
         <a href={fonte.url} target="_blank" rel="noopener noreferrer">
           Fonte oficial: {fonte.nome}
@@ -105,7 +105,7 @@ interface PropsLista {
 
 export function ListaAlertas({ alertas, total, tipos, geradoEm, verTodos = true }: PropsLista) {
   const idFraca = useId()
-  if (alertas.length === 0) return <p className="text-ash">Nenhum alerta automático.</p>
+  if (alertas.length === 0) return <p className="text-tinta-2">Nenhum alerta automático.</p>
   const porTipo = new Map(tipos.map((t) => [t.tipo, t]))
   const fortes = alertas.filter((a) => a.correspondencia === 'forte')
   const fracas = alertas.filter((a) => a.correspondencia === 'fraca')
@@ -123,10 +123,10 @@ export function ListaAlertas({ alertas, total, tipos, geradoEm, verTodos = true 
       )}
       {fracas.length > 0 && (
         <section aria-labelledby={idFraca} className="flex flex-col gap-3">
-          <h3 id={idFraca} className="font-geist text-subheading font-medium">
+          <h3 id={idFraca} className="text-subtitulo font-semibold">
             Correspondência fraca
           </h3>
-          <p className="text-ash">
+          <p className="text-tinta-2">
             Nestes alertas, a ligação entre a pessoa e a empresa é menos certa. Leia o aviso de
             cada um.
           </p>
@@ -136,7 +136,7 @@ export function ListaAlertas({ alertas, total, tipos, geradoEm, verTodos = true 
         </section>
       )}
       {verTodos && total > alertas.length && (
-        <p className="text-ash">
+        <p className="text-tinta-2">
           Mostrando os {alertas.length} mais recentes de {contar(total, 'alerta', 'alertas')}.{' '}
           <Link to="/alertas">Ver todos os alertas</Link>
         </p>

@@ -21,8 +21,8 @@ import { useTitulo } from '../useTitulo'
 
 function Par({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-hairline/10 py-2 sm:flex-row sm:gap-4">
-      <dt className="text-ash sm:w-56 sm:shrink-0">{rotulo}</dt>
+    <div className="flex flex-col gap-1 border-b border-linha py-2 sm:flex-row sm:gap-4">
+      <dt className="text-tinta-2 sm:w-56 sm:shrink-0">{rotulo}</dt>
       <dd>{children}</dd>
     </div>
   )
@@ -50,7 +50,7 @@ function CadastroReceita({ c }: { c: Cadastro }) {
         <Par rotulo="Estabelecimentos">{formatarInteiro(c.estabelecimentos)}</Par>
         <Par rotulo="Sócios">{`${formatarInteiro(c.socios)} (os nomes não são publicados)`}</Par>
       </dl>
-      <p className="text-caption text-ash">
+      <p className="text-apoio text-tinta-2">
         Cadastro da Receita Federal de {formatarCompetencia(c.competencia_receita)}.
       </p>
     </Secao>
@@ -62,11 +62,11 @@ function Recebimentos({ e }: { e: Empresa }) {
     <Secao titulo="O que recebeu do governo federal">
       <Subtitulo>Cota parlamentar</Subtitulo>
       {e.cota.parlamentares.length === 0 ? (
-        <p className="text-ash">Nenhuma despesa de cota nos dados.</p>
+        <p className="text-tinta-2">Nenhuma despesa de cota nos dados.</p>
       ) : (
         <>
           <p>
-            Total: <strong className="font-medium">{formatarReais(e.cota.total)}</strong>
+            Total: <strong className="font-semibold">{formatarReais(e.cota.total)}</strong>
           </p>
           <Tabela
             titulo="Cota parlamentar por parlamentar"
@@ -85,11 +85,11 @@ function Recebimentos({ e }: { e: Empresa }) {
 
       <Subtitulo>Emendas</Subtitulo>
       {e.emendas.autores.length === 0 ? (
-        <p className="text-ash">Nenhum pagamento de emenda nos dados.</p>
+        <p className="text-tinta-2">Nenhum pagamento de emenda nos dados.</p>
       ) : (
         <>
           <p>
-            Total pago: <strong className="font-medium">{formatarReais(e.emendas.total_pago)}</strong>
+            Total pago: <strong className="font-semibold">{formatarReais(e.emendas.total_pago)}</strong>
           </p>
           <Tabela
             titulo="Emendas por autor"
@@ -112,11 +112,11 @@ function Recebimentos({ e }: { e: Empresa }) {
 
       <Subtitulo>Contratos federais</Subtitulo>
       {e.contratos.quantidade === 0 ? (
-        <p className="text-ash">Nenhum contrato federal nos dados.</p>
+        <p className="text-tinta-2">Nenhum contrato federal nos dados.</p>
       ) : (
         <>
           <p>
-            <strong className="font-medium">{formatarReais(e.contratos.total)}</strong> em{' '}
+            <strong className="font-semibold">{formatarReais(e.contratos.total)}</strong> em{' '}
             {contar(e.contratos.quantidade, 'contrato', 'contratos')}
           </p>
           <Tabela
@@ -149,11 +149,11 @@ function GrupoSancoes({ titulo, sancoes }: { titulo: string; sancoes: Sancao[] }
       <Subtitulo>{titulo}</Subtitulo>
       <ul className="flex flex-col gap-3">
         {sancoes.map((s) => (
-          <li key={s.sancao_id} className="rounded-cartao bg-graphite p-7">
-            <p className="font-medium">
+          <li key={s.sancao_id} className="quadro">
+            <p className="font-semibold">
               {s.cadastro ?? TRACO} · {s.categoria ?? TRACO}
             </p>
-            <p className="text-ash">
+            <p className="text-tinta-2">
               {s.orgao ?? TRACO} · {periodo(s)}
             </p>
           </li>
@@ -168,13 +168,18 @@ function Conteudo({ raiz, e, resumo }: { raiz: string; e: Empresa; resumo: Resum
   return (
     <>
       <header className="flex flex-col gap-2">
-        <h1 className="text-heading-sm font-medium sm:text-heading-lg">
+        <h1 className="titulo-pagina">
           {c.razao_social ?? `Empresa ${formatarCnpj(raiz)}`}
         </h1>
-        {c.matriz_cnpj && <p className="text-subheading">CNPJ da matriz {formatarCnpj(c.matriz_cnpj)}</p>}
+        {c.matriz_cnpj && <p>CNPJ da matriz {formatarCnpj(c.matriz_cnpj)}</p>}
         {c.url_portal && (
           <p>
-            <a href={c.url_portal} target="_blank" rel="noopener noreferrer">
+            <a
+              href={c.url_portal}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center"
+            >
               Ver no Portal da Transparência
             </a>
           </p>
@@ -184,7 +189,7 @@ function Conteudo({ raiz, e, resumo }: { raiz: string; e: Empresa; resumo: Resum
       <Recebimentos e={e} />
       <Secao titulo="Sanções (CEIS e CNEP)">
         {e.sancoes.length === 0 ? (
-          <p className="text-ash">Nenhuma sanção no CEIS ou no CNEP nos dados.</p>
+          <p className="text-tinta-2">Nenhuma sanção no CEIS ou no CNEP nos dados.</p>
         ) : (
           <>
             <GrupoSancoes titulo="Vigentes" sancoes={e.sancoes.filter((s) => s.vigente)} />

@@ -8,7 +8,7 @@ const ler = (relativo: string) => readFileSync(path.join(SITE, relativo), 'utf-8
 
 const PROIBIDOS: [string, RegExp][] = [
   ['cookies', /document\.cookie/],
-  ['armazenamento no navegador', /\b(?:localStorage|sessionStorage|indexedDB)\b/],
+  ['armazenamento no navegador', /\b(?:sessionStorage|indexedDB)\b/],
   ['fontes externas', /fonts\.(?:googleapis|gstatic)\.com|use\.typekit\.net|fonts\.bunny\.net/],
   [
     'analytics',
@@ -23,10 +23,19 @@ describe('privacidade (spec, seção 7)', () => {
     }
   })
 
-  it('as fontes vêm empacotadas do @fontsource', () => {
-    const main = ler('src/main.tsx')
-    expect(main).toMatch(/@fontsource\/dm-sans/)
-    expect(main).toMatch(/@fontsource\/geist/)
+  it('só o tema usa o localStorage', () => {
+    const usam = arquivosDoCodigo()
+      .filter((arquivo) => readFileSync(arquivo, 'utf-8').includes('localStorage'))
+      .map((arquivo) => path.relative(SITE, arquivo).replaceAll('\\', '/'))
+    expect(usam.sort()).toEqual(['public/tema.js', 'src/tema.ts'])
+  })
+
+  it('as fontes vêm empacotadas do @fontsource, só o arquivo latino', () => {
+    const fontes = [...ler('src/index.css').matchAll(/url\(['"]?([^'")]+)/g)].map(([, url]) => url)
+    expect(fontes).toEqual([
+      '@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2',
+      '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2',
+    ])
   })
 
   it('a CSP libera a origem dos dados e, fora isso, só as fotos oficiais', () => {

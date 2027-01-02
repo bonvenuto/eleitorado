@@ -44,24 +44,29 @@ function Cabecalho({ arquivo }: { arquivo: ArquivoParlamentar }) {
           alt={`Foto de ${p.nome ?? ''}`}
           loading="lazy"
           referrerPolicy="no-referrer"
-          className="h-32 w-24 rounded-cartao object-cover"
+          className="h-33 w-26 rounded-campo bg-marca-clara object-cover"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="flex h-24 w-24 items-center justify-center rounded-full bg-graphite font-geist text-heading-sm text-ash"
+          className="flex h-33 w-26 shrink-0 items-center justify-center rounded-campo bg-marca-clara font-serif text-numero"
         >
           {iniciais(p.nome)}
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <h1 className="text-heading-sm font-medium sm:text-heading-lg">{p.nome ?? p.id}</h1>
-        <p className="text-subheading">{[p.partido, p.uf, CASA[p.casa]].filter(Boolean).join(' · ')}</p>
+        <h1 className="titulo-pagina">{p.nome ?? p.id}</h1>
+        <p>{[p.partido, p.uf, CASA[p.casa]].filter(Boolean).join(' · ')}</p>
         {p.legislaturas.length > 0 && (
-          <p className="text-ash">Legislaturas: {lista.format(p.legislaturas.map(String))}</p>
+          <p className="text-tinta-2">Legislaturas: {lista.format(p.legislaturas.map(String))}</p>
         )}
         <p>
-          <a href={p.url_oficial} target="_blank" rel="noopener noreferrer">
+          <a
+            href={p.url_oficial}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center"
+          >
             {OFICIAL[p.casa]}
           </a>
         </p>
@@ -70,19 +75,21 @@ function Cabecalho({ arquivo }: { arquivo: ArquivoParlamentar }) {
   )
 }
 
-function Cota({ cota }: { cota: ArquivoParlamentar['cota'] }) {
-  if (cota.por_ano.length === 0) return <p className="text-ash">Nenhuma despesa de cota nos dados.</p>
-  const ultimo = cota.por_ano.at(-1)
+/** o ano em que os dados foram gerados: o valor dele ainda é parcial */
+const anoEmCurso = (geradoEm: string) => geradoEm.slice(0, 4)
+
+function Cota({ cota, parcial }: { cota: ArquivoParlamentar['cota']; parcial: string }) {
+  if (cota.por_ano.length === 0) return <p className="text-tinta-2">Nenhuma despesa de cota nos dados.</p>
   return (
     <>
       <p>
-        Total: <strong className="font-medium">{formatarReais(cota.total)}</strong>
+        Total: <strong className="font-semibold">{formatarReais(cota.total)}</strong>
       </p>
       <GraficoBarras
         titulo="Cota por ano"
         rotuloColuna="Ano"
         barras={cota.por_ano.map((a) => ({ rotulo: String(a.ano), valor: a.valor }))}
-        {...(ultimo ? { destaque: String(ultimo.ano) } : {})}
+        parcial={parcial}
       />
       <GraficoBarras
         titulo="Cota por categoria"
@@ -111,19 +118,23 @@ function Cota({ cota }: { cota: ArquivoParlamentar['cota'] }) {
   )
 }
 
-function Emendas({ emendas }: { emendas: ArquivoParlamentar['emendas'] }) {
-  if (emendas.por_ano.length === 0) return <p className="text-ash">Nenhuma emenda paga nos dados.</p>
-  const ultimo = emendas.por_ano.at(-1)
+interface PropsEmendas {
+  emendas: ArquivoParlamentar['emendas']
+  parcial: string
+}
+
+function Emendas({ emendas, parcial }: PropsEmendas) {
+  if (emendas.por_ano.length === 0) return <p className="text-tinta-2">Nenhuma emenda paga nos dados.</p>
   return (
     <>
       <p>
-        Total pago: <strong className="font-medium">{formatarReais(emendas.total_pago)}</strong>
+        Total pago: <strong className="font-semibold">{formatarReais(emendas.total_pago)}</strong>
       </p>
       <GraficoBarras
         titulo="Emendas pagas por ano"
         rotuloColuna="Ano"
         barras={emendas.por_ano.map((a) => ({ rotulo: String(a.ano), valor: a.pago }))}
-        {...(ultimo ? { destaque: String(ultimo.ano) } : {})}
+        parcial={parcial}
       />
       <Tabela
         titulo="Maiores favorecidos"
@@ -139,14 +150,15 @@ function Emendas({ emendas }: { emendas: ArquivoParlamentar['emendas'] }) {
 }
 
 function Conteudo({ arquivo, resumo }: { arquivo: ArquivoParlamentar; resumo: Resumo }) {
+  const parcial = anoEmCurso(resumo.gerado_em)
   return (
     <>
       <Cabecalho arquivo={arquivo} />
       <Secao titulo="Cota parlamentar">
-        <Cota cota={arquivo.cota} />
+        <Cota cota={arquivo.cota} parcial={parcial} />
       </Secao>
       <Secao titulo="Emendas parlamentares">
-        <Emendas emendas={arquivo.emendas} />
+        <Emendas emendas={arquivo.emendas} parcial={parcial} />
       </Secao>
       <Secao titulo="Alertas">
         <ListaAlertas

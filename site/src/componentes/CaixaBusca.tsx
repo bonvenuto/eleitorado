@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import {
   MAXIMO_RESULTADOS,
@@ -14,11 +23,14 @@ import { useDados } from '../useDados'
 const CASA = { camara: 'Câmara', senado: 'Senado' } as const
 
 function Mensagem({ children }: { children: ReactNode }) {
-  return <p className="text-ash">{children}</p>
+  return <p className="text-tinta-2">{children}</p>
 }
 
 /** pausa na digitação antes de gravar a consulta no endereço */
 const PAUSA_MS = 300
+
+/** no celular, cada resultado tem altura para o dedo */
+const RESULTADO = 'max-md:inline-block max-md:py-2.5'
 
 const juntar = (partes: (string | null)[]) => partes.filter(Boolean).join(' · ')
 
@@ -59,10 +71,39 @@ function useConsultaNoEndereco() {
   return { texto, setTexto, gravar }
 }
 
-export function CaixaBusca({ grande = false }: { grande?: boolean }) {
+interface PropsBusca {
+  /** `capa`: a grande, sobre a faixa; `pagina`: no meio do texto; `topo`: na barra, com painel */
+  variante: 'capa' | 'pagina' | 'topo'
+  texto: string
+  aoDigitar: (texto: string) => void
+  /** antes de levar o foco aos resultados */
+  aoFicar?: () => void
+  /** antes de abrir uma página pela busca */
+  aoSair: () => void
+  /** só na do topo: o painel de resultados pode estar fechado com texto na caixa */
+  aberta?: boolean
+  focarAoAbrir?: boolean
+}
+
+const CAMPO = {
+  capa: 'h-13.5 flex-1 rounded-l-campo bg-faixa-tinta px-4 text-acao-tinta placeholder:text-acao-tinta/75 md:h-15 md:px-5',
+  pagina: 'h-12 flex-1 rounded-l-campo border border-r-0 border-borda bg-papel px-4 placeholder:text-tinta-2',
+  topo: 'h-11 w-full rounded-campo border border-borda bg-papel px-3.5 placeholder:text-tinta-2',
+} as const
+
+function Busca({
+  variante,
+  texto,
+  aoDigitar,
+  aoFicar,
+  aoSair,
+  aberta = true,
+  focarAoAbrir = false,
+}: PropsBusca) {
   const id = useId()
   const navegar = useNavigate()
-  const { texto, setTexto, gravar } = useConsultaNoEndereco()
+  const campo = useRef<HTMLInputElement>(null)
+  const noTopo = variante === 'topo'
   const areaResultados = useRef<HTMLDivElement>(null)
   /** consulta enviada com Enter antes de o resultado chegar */
   const enviada = useRef<string | null>(null)
@@ -77,8 +118,14 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
 
   const achados = estado.estado === 'ok' ? estado.dados : null
 
+  useEffect(() => {
+    if (focarAoAbrir) campo.current?.focus({ preventScroll: true })
+    // só ao abrir a página
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   function abrir(rota: string) {
-    gravar()
+    aoSair()
     void navegar(rota)
   }
 
@@ -90,7 +137,7 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
     if (unico && parlamentar) abrir(rotaParlamentar(parlamentar.id))
     else if (unico && empresa) abrir(rotaEmpresa(empresa.raiz))
     else {
-      gravar()
+      aoFicar?.()
       areaResultados.current?.querySelector('a')?.focus()
     }
   }
@@ -135,7 +182,7 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
           <button
             type="button"
             onClick={estado.tentarDeNovo}
-            className="rounded-full border border-hairline px-3.5 py-1.5"
+            className="botao"
           >
             Tentar de novo
           </button>
@@ -149,13 +196,13 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
       <div className="flex flex-col gap-4">
         {r.parlamentares.length > 0 && (
           <div>
-            <p className="font-medium">Parlamentares</p>
-            <ul aria-label="Parlamentares encontrados" className="mt-2 flex flex-col gap-2">
+            <p className="font-semibold">Parlamentares</p>
+            <ul aria-label="Parlamentares encontrados" className="mt-2 flex flex-col md:gap-2">
               {r.parlamentares.map((p) => (
                 <li key={p.id}>
-                  <Link to={rotaParlamentar(p.id)}>
+                  <Link to={rotaParlamentar(p.id)} className={RESULTADO}>
                     {p.nome ?? p.id}{' '}
-                    <span className="text-ash">{juntar([p.partido, p.uf, CASA[p.casa]])}</span>
+                    <span className="text-tinta-2">{juntar([p.partido, p.uf, CASA[p.casa]])}</span>
                   </Link>
                 </li>
               ))}
@@ -170,13 +217,13 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
         )}
         {r.empresas.length > 0 && (
           <div>
-            <p className="font-medium">Empresas</p>
-            <ul aria-label="Empresas encontradas" className="mt-2 flex flex-col gap-2">
+            <p className="font-semibold">Empresas</p>
+            <ul aria-label="Empresas encontradas" className="mt-2 flex flex-col md:gap-2">
               {r.empresas.map((e) => (
                 <li key={e.raiz}>
-                  <Link to={rotaEmpresa(e.raiz)}>
+                  <Link to={rotaEmpresa(e.raiz)} className={RESULTADO}>
                     {e.nome ?? formatarCnpj(e.raiz)}{' '}
-                    <span className="text-ash">{juntar([e.uf, e.situacao])}</span>
+                    <span className="text-tinta-2">{juntar([e.uf, e.situacao])}</span>
                   </Link>
                 </li>
               ))}
@@ -213,34 +260,132 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
     )
   }
 
+  const conteudo = aberta ? resultados() : null
   return (
     <div className="w-full">
-      <form role="search" aria-label="Busca" onSubmit={enviar} className="flex flex-col gap-2">
-        <label htmlFor={id} className="text-caption text-ash">
+      <form
+        role="search"
+        aria-label={noTopo ? 'Busca do topo' : 'Busca'}
+        onSubmit={enviar}
+        className="flex flex-col gap-2"
+      >
+        <label
+          htmlFor={id}
+          className={
+            noTopo ? 'sr-only' : `text-apoio ${variante === 'capa' ? 'text-faixa-tinta-2' : 'text-tinta-2'}`
+          }
+        >
           Buscar parlamentar, empresa ou CNPJ
         </label>
-        <div className="flex gap-2">
+        <div className="flex">
           <input
+            ref={campo}
             id={id}
             type="search"
             value={texto}
             onChange={(evento) => {
               enviada.current = null
-              setTexto(evento.target.value)
+              aoDigitar(evento.target.value)
             }}
-            placeholder="Ex.: nome do deputado, razão social ou 00.000.000/0001-00"
+            placeholder={noTopo ? 'Nome, empresa ou CNPJ' : 'Ex.: Silva ou 00.000.000'}
             autoComplete="off"
             spellCheck={false}
-            className={`min-w-0 flex-1 rounded-full border border-hairline/40 bg-graphite px-5 text-bone placeholder:text-ash ${grande ? 'h-14 text-subheading' : 'h-11'}`}
+            className={`min-w-0 focus-visible:relative ${CAMPO[variante]}`}
           />
-          <button type="submit" className="rounded-full bg-snow-white px-5 text-graphite">
-            Buscar
-          </button>
+          {!noTopo && (
+            <button
+              type="submit"
+              className="rounded-r-campo bg-acao px-4.5 font-semibold text-acao-tinta md:px-7"
+            >
+              Buscar
+            </button>
+          )}
         </div>
       </form>
-      <div ref={areaResultados} aria-live="polite" className="mt-4" onClickCapture={gravar}>
-        {resultados()}
+      <div
+        ref={areaResultados}
+        aria-live="polite"
+        // o clique num texto do painel não pode contar como "saiu da busca"
+        tabIndex={noTopo ? -1 : undefined}
+        onClickCapture={(evento) => {
+          if ((evento.target as Element).closest('a')) aoSair()
+        }}
+        className={
+          conteudo === null
+            ? ''
+            : noTopo
+              ? 'quadro absolute top-full right-0 mt-2 max-h-[70vh] w-110 overflow-y-auto border-borda outline-none'
+              : 'quadro mt-3 text-tinta'
+        }
+      >
+        {conteudo}
       </div>
+    </div>
+  )
+}
+
+/** a busca de uma página: a consulta fica no endereço */
+export function CaixaBusca({ variante = 'pagina' }: { variante?: 'capa' | 'pagina' }) {
+  const { texto, setTexto, gravar } = useConsultaNoEndereco()
+  const { state } = useLocation() as { state: { focarBusca?: boolean } | null }
+  // no "voltar" e ao recarregar, o estado da entrada ainda está lá, mas ninguém pediu o foco
+  const pedida = useNavigationType() === 'PUSH' && state?.focarBusca === true
+  return (
+    <Busca
+      variante={variante}
+      texto={texto}
+      aoDigitar={setTexto}
+      aoFicar={gravar}
+      aoSair={gravar}
+      focarAoAbrir={pedida}
+    />
+  )
+}
+
+/**
+ * A busca da barra do topo. Não usa o endereço, porque em `/alertas` o `?q=` é da lista. O painel
+ * fecha com Esc, ao sair da busca e ao abrir um resultado.
+ */
+export function BuscaDoTopo() {
+  const [texto, setTexto] = useState('')
+  const [aberta, setAberta] = useState(false)
+  const caixa = useRef<HTMLDivElement>(null)
+
+  function aoTeclar(evento: KeyboardEvent) {
+    if (evento.key !== 'Escape' || !aberta || !texto) return
+    // alguns navegadores apagam o texto de um campo de busca no Esc
+    evento.preventDefault()
+    caixa.current?.querySelector('input')?.focus()
+    setAberta(false)
+  }
+
+  function aoPerderFoco(evento: FocusEvent) {
+    if (!caixa.current?.contains(evento.relatedTarget)) setAberta(false)
+  }
+
+  return (
+    <div
+      ref={caixa}
+      onKeyDown={aoTeclar}
+      onFocus={(evento) => {
+        if (evento.target instanceof HTMLInputElement) setAberta(true)
+      }}
+      onBlur={aoPerderFoco}
+      className="relative w-80 max-lg:hidden"
+    >
+      <Busca
+        variante="topo"
+        texto={texto}
+        aberta={aberta}
+        aoDigitar={(novo) => {
+          setTexto(novo)
+          setAberta(true)
+        }}
+        aoSair={() => {
+          setTexto('')
+          setAberta(false)
+        }}
+      />
     </div>
   )
 }

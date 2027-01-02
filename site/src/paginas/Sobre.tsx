@@ -42,9 +42,7 @@ function Situacao({ fonte }: { fonte: Fonte }) {
     <span className="flex items-center gap-2 max-sm:justify-end">
       {fonte.ultimo_sucesso ? SITUACAO[fonte.situacao] : 'Nunca coletada'}
       {fonte.situacao !== 'ok' && (
-        <span aria-hidden="true" className="selo-alerta">
-          !
-        </span>
+        <span aria-hidden="true" className="selo-alerta" />
       )}
     </span>
   )
@@ -55,7 +53,7 @@ function NomeDaFonte({ fonte }: { fonte: Fonte }) {
   return (
     <>
       {nomeDaFonte(fonte.recurso_id)}
-      {aviso && <span className="block text-caption text-ash">{aviso}</span>}
+      {aviso && <span className="block text-apoio text-tinta-2">{aviso}</span>}
     </>
   )
 }
@@ -65,7 +63,7 @@ function NomeDaReduzida({ fonte }: { fonte: FonteReduzida }) {
     <>
       {nomeDaFonte(fonte.recurso_id)}
       {fonte.recusada && (
-        <span className="block text-caption text-ash">
+        <span className="block text-apoio text-tinta-2">
           Coleta recusada: o site manteve os dados anteriores.
         </span>
       )}
@@ -95,7 +93,7 @@ function Fontes({ resumo }: { resumo: Resumo }) {
         na origem. Se a queda é grande demais, a coleta é recusada e os dados anteriores ficam.
       </Texto>
       {resumo.fontes_reduzidas.length === 0 ? (
-        <p className="text-ash">Nenhuma fonte encolheu na última coleta.</p>
+        <p className="text-tinta-2">Nenhuma fonte encolheu na última coleta.</p>
       ) : (
         <Tabela
           titulo="Fontes que encolheram"
@@ -123,7 +121,7 @@ export function Sobre() {
   const resumo = useDados('resumo', carregarResumo)
   return (
     <>
-      <h1 className="text-heading-sm font-medium sm:text-heading-lg">Sobre o Eleitorado</h1>
+      <h1 className="titulo-pagina">Sobre o Eleitorado</h1>
 
       <Secao titulo="De onde vêm os dados">
         <Texto>
@@ -146,7 +144,7 @@ export function Sobre() {
           alerta traz a regra que o gerou, uma explicação, os cuidados de leitura e o link para
           a fonte oficial.
         </Texto>
-        <p className="max-w-3xl rounded-cartao bg-graphite p-7">{AVISO_ALERTA}</p>
+        <p className="quadro max-w-3xl">{AVISO_ALERTA}</p>
         <Texto>
           Alguns alertas têm correspondência fraca e aparecem separados, com um aviso. Isso
           acontece em dois casos: “{AVISO_HOMONIMO}” e “{AVISO_RAIZ}”
@@ -161,6 +159,10 @@ export function Sobre() {
             Deputados também são comparados por parte do CPF.
           </li>
           <li>Uma sanção pode valer só para o órgão que a aplicou.</li>
+          <li>
+            Contratos vêm de duas fontes: o Portal da Transparência e, a partir de 2021, também o
+            PNCP, com mais contratos. Por isso os totais de anos diferentes não se comparam.
+          </li>
           <li>
             A Receita informa só a situação atual da empresa e desde quando ela vale;
             reativações anteriores não aparecem.
@@ -178,6 +180,10 @@ export function Sobre() {
           contagem: nomes e documentos de sócios não são publicados.
         </Texto>
         <p className="max-w-3xl">O site não usa cookies, analytics nem fontes externas.</p>
+        <Texto>
+          Se você escolher o tema escuro, o navegador guarda só essa escolha, no seu aparelho. Ela
+          não é enviada a ninguém, e voltar ao tema claro a apaga.
+        </Texto>
       </Secao>
 
       <Secao titulo="Baixar os dados">

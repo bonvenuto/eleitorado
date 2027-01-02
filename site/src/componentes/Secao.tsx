@@ -11,12 +11,12 @@ interface PropsSecao {
 export function Secao({ titulo, children, refTitulo }: PropsSecao) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="mt-16 flex flex-col gap-6">
+    <section aria-labelledby={id} className="mt-10 flex flex-col gap-5 md:mt-14">
       <h2
         id={id}
         ref={refTitulo}
         tabIndex={refTitulo ? -1 : undefined}
-        className="scroll-mt-6 font-geist text-heading-sm font-semibold sm:scroll-mt-24"
+        className="titulo-secao scroll-mt-6"
       >
         {titulo}
       </h2>
@@ -27,7 +27,7 @@ export function Secao({ titulo, children, refTitulo }: PropsSecao) {
 
 /** subtítulo dentro de uma seção */
 export function Subtitulo({ children }: { children: ReactNode }) {
-  return <h3 className="font-geist text-subheading font-medium">{children}</h3>
+  return <h3 className="text-subtitulo font-semibold">{children}</h3>
 }
 
 interface PropsTabela {
@@ -50,13 +50,13 @@ export function Tabela({ titulo, colunas, direita = [], linhas }: PropsTabela) {
   const posicao = (i: number) => {
     if (i === 0) return 'max-sm:flex-1'
     if (i === ultima) return 'max-sm:order-1 max-sm:text-right'
-    return 'max-sm:order-3 max-sm:text-caption max-sm:text-ash'
+    return 'max-sm:order-3 max-sm:text-apoio max-sm:text-tinta-2'
   }
   return (
     <table role="table" className="w-full border-collapse max-sm:block">
       <caption className="sr-only">{titulo}</caption>
       <thead role="rowgroup" className="max-sm:sr-only">
-        <tr role="row" className="border-b border-hairline/20 text-caption text-ash">
+        <tr role="row" className="border-b border-borda text-apoio text-tinta-2">
           {colunas.map((c, i) => (
             <th
               key={c}
@@ -74,7 +74,7 @@ export function Tabela({ titulo, colunas, direita = [], linhas }: PropsTabela) {
           <tr
             key={linha.chave}
             role="row"
-            className="border-b border-hairline/10 max-sm:flex max-sm:flex-wrap max-sm:justify-between max-sm:gap-x-4 max-sm:py-3 max-sm:before:order-2 max-sm:before:h-1 max-sm:before:basis-full"
+            className="border-b border-linha max-sm:flex max-sm:flex-wrap max-sm:justify-between max-sm:gap-x-4 max-sm:py-3 max-sm:before:order-2 max-sm:before:h-1 max-sm:before:basis-full"
           >
             {linha.celulas.map((celula, i) => (
               <td
@@ -100,9 +100,9 @@ export function Tabela({ titulo, colunas, direita = [], linhas }: PropsTabela) {
 /** número em destaque com rótulo */
 export function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-cartao bg-graphite p-7">
-      <dt className="text-caption text-ash">{rotulo}</dt>
-      <dd className="font-geist text-heading-sm font-medium">{valor}</dd>
+    <div className="quadro flex flex-col gap-1">
+      <dt className="text-apoio text-tinta-2">{rotulo}</dt>
+      <dd className="font-serif text-numero font-semibold">{valor}</dd>
     </div>
   )
 }
