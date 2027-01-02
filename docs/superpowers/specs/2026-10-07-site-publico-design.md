@@ -1,7 +1,8 @@
 # Site público: design
 
 Data: 2026-10-07
-Status: aprovado (com os ajustes do protótipo, seção 11)
+Status: aprovado (com os ajustes do protótipo, seção 11). Os alertas (partes de 4.2, 4.3 e 6) mudam
+com `2027-01-02-alertas-por-caso-design.md`.
 
 ## 1. Objetivo
 

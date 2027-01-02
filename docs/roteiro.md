@@ -119,3 +119,6 @@ modelos `site_*`, `coletor site`, publicação incremental) em
 Cloudflare Pages) em `docs/superpowers/plans/2026-10-07-plano-11-frontend-do-site.md`.
 **Usuário:** criar o projeto no Cloudflare Pages, a regra de CORS do bucket R2 (spec, seção 9)
 e decidir se o job `site` do CI entra no ruleset da `main`.
+
+- [ ] **Alertas por caso** (lista agrupada, busca, filtros e detalhe): spec em
+  `docs/superpowers/specs/2027-01-02-alertas-por-caso-design.md`, aprovada. Falta o plano.
