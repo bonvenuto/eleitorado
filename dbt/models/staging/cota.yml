@@ -1,0 +1,54 @@
+version: 2
+
+unit_tests:
+  - name: ceap_sinal_do_valor_reembolsado
+    description: >
+      A Câmara publica quase toda despesa com `vlrLiquido` negativo. Passagem aérea que não seja
+      reembolso mantém o sinal (despesa positiva, crédito negativo); o resto sai em valor absoluto,
+      inclusive Correios e telefonia (documento também negativo). O valor da fonte fica guardado.
+    model: stg_camara__ceap
+    given:
+      - input: source('raw_camara', 'ceap')
+        # em SQL: o dbt não descobre as colunas de uma fonte externa (Parquet) no teste unitário
+        format: sql
+        rows: |
+          select
+              linha::bigint as _linha, categoria as txtdescricao, documento as vlrdocumento,
+              glosa as vlrglosa, liquido as vlrliquido,
+              null::varchar as _coleta_id, '2026' as _competencia, null::date as _competencia_data,
+              null::varchar as _arquivo_original, null::timestamptz as _carregado_em,
+              '12' as nummes, '2026' as numano, null::varchar as datemissao,
+              null::varchar as txnomeparlamentar, null::varchar as cpf,
+              null::varchar as idecadastro, null::varchar as sguf, null::varchar as sgpartido,
+              null::varchar as txtdescricaoespecificacao, null::varchar as txtfornecedor,
+              null::varchar as txtcnpjcpf, null::varchar as txtnumero,
+              null::varchar as txtpassageiro, null::varchar as txttrecho,
+              null::varchar as idedocumento, null::varchar as urldocumento
+          from (values
+              (1, 'COMBUSTÍVEIS E LUBRIFICANTES.', '100.0', '10.0', '-90.0'),
+              (2, 'SERVIÇOS POSTAIS', '-41.43', '0.0', '-41.43'),
+              (3, 'PASSAGEM AÉREA - RPA', '620.0', '0.0', '620.0'),
+              (4, 'PASSAGEM AÉREA - SIGEPA', '-142.25', '0.0', '-142.25'),
+              (5, 'PASSAGEM AÉREA - MISSÃO OFICIAL', '-300.0', '0.0', '-300.0'),
+              (6, 'PASSAGEM AÉREA - REEMBOLSO', '500.0', '0.0', '-500.0'),
+              (7, 'PASSAGENS TERRESTRES, MARÍTIMAS OU FLUVIAIS', '80.0', '0.0', '-80.0'),
+              (8, 'COMPLEMENTAÇÃO DO AUXÍLIO-MORADIA', '1500.0', '0.0', '1500.0'),
+              (9, 'TELEFONIA', '50.0', '50.0', '0.0'),
+              (10, 'TELEFONIA', '50.0', '0.0', ''),
+              (11, null, '70.0', '0.0', '-70.0'),
+              (12, ' PASSAGEM AÉREA - SIGEPA', '-10.0', '0.0', '-10.0')
+          ) as t(linha, categoria, documento, glosa, liquido)
+    expect:
+      rows:
+        - {_linha: 1, valor_reembolsado: 90.00, valor_liquido_fonte: -90.00}
+        - {_linha: 2, valor_reembolsado: 41.43, valor_liquido_fonte: -41.43}
+        - {_linha: 3, valor_reembolsado: 620.00, valor_liquido_fonte: 620.00}
+        - {_linha: 4, valor_reembolsado: -142.25, valor_liquido_fonte: -142.25}
+        - {_linha: 5, valor_reembolsado: -300.00, valor_liquido_fonte: -300.00}
+        - {_linha: 6, valor_reembolsado: 500.00, valor_liquido_fonte: -500.00}
+        - {_linha: 7, valor_reembolsado: 80.00, valor_liquido_fonte: -80.00}
+        - {_linha: 8, valor_reembolsado: 1500.00, valor_liquido_fonte: 1500.00}
+        - {_linha: 9, valor_reembolsado: 0.00, valor_liquido_fonte: 0.00}
+        - {_linha: 10, valor_reembolsado: null, valor_liquido_fonte: null}
+        - {_linha: 11, valor_reembolsado: 70.00, valor_liquido_fonte: -70.00}
+        - {_linha: 12, valor_reembolsado: -10.00, valor_liquido_fonte: -10.00}

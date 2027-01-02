@@ -20,7 +20,8 @@ select
     try_cast(substr({{ texto('datemissao') }}, 1, 10) as date) as data_emissao,
     {{ numero(texto('vlrdocumento')) }} as valor_documento,
     {{ numero(texto('vlrglosa')) }} as valor_glosa,
-    {{ numero(texto('vlrliquido')) }} as valor_reembolsado,
+    {{ reembolso_ceap('txtdescricao', 'vlrliquido') }} as valor_reembolsado,
+    {{ numero(texto('vlrliquido')) }} as valor_liquido_fonte,  -- sinal como publicado
     try_cast({{ texto('nummes') }} as bigint) as mes,
     try_cast({{ texto('numano') }} as bigint) as ano,
     {{ texto('txtpassageiro') }} as passageiro,
