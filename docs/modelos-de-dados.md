@@ -1134,7 +1134,7 @@ Ficam no R2 em `site/`, em gzip (`Content-Encoding: gzip`), fora do `manifesto.j
 
 | Caminho | Conteúdo |
 |---|---|
-| `site/resumo.json` | Números da capa, tipos de alerta (texto do seed `site_alerta_tipos`), alertas e casos recentes, situação das fontes |
+| `site/resumo.json` | Números da capa, tipos de alerta (texto do seed `site_alerta_tipos`), alertas e casos recentes, cota e emendas por ano (de 2016 ao ano em curso), situação das fontes |
 | `site/busca/parlamentares.json` | Todos os parlamentares |
 | `site/busca/empresas/p_<abc>.json` | Empresas com uma palavra da razão social começando por `<abc>` (blocos grandes subdivididos em 4 letras) |
 | `site/parlamentar/<casa>-<id>.json` | Cota, emendas, alertas e casos de um parlamentar |

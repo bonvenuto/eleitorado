@@ -169,6 +169,105 @@
       "fraca": false
     }
   ],
+  "series": {
+    "cota": [
+      {
+        "ano": 2016,
+        "valor": 0.0
+      },
+      {
+        "ano": 2017,
+        "valor": 0.0
+      },
+      {
+        "ano": 2018,
+        "valor": 0.0
+      },
+      {
+        "ano": 2019,
+        "valor": 0.0
+      },
+      {
+        "ano": 2020,
+        "valor": 0.0
+      },
+      {
+        "ano": 2021,
+        "valor": 0.0
+      },
+      {
+        "ano": 2022,
+        "valor": 0.0
+      },
+      {
+        "ano": 2023,
+        "valor": 0.0
+      },
+      {
+        "ano": 2024,
+        "valor": 0.0
+      },
+      {
+        "ano": 2025,
+        "valor": 300.0
+      },
+      {
+        "ano": 2026,
+        "valor": 1200.0
+      }
+    ],
+    "emendas": [
+      {
+        "ano": 2016,
+        "valor": 0.0
+      },
+      {
+        "ano": 2017,
+        "valor": 0.0
+      },
+      {
+        "ano": 2018,
+        "valor": 0.0
+      },
+      {
+        "ano": 2019,
+        "valor": 0.0
+      },
+      {
+        "ano": 2020,
+        "valor": 0.0
+      },
+      {
+        "ano": 2021,
+        "valor": 0.0
+      },
+      {
+        "ano": 2022,
+        "valor": 0.0
+      },
+      {
+        "ano": 2023,
+        "valor": 0.0
+      },
+      {
+        "ano": 2024,
+        "valor": 0.0
+      },
+      {
+        "ano": 2025,
+        "valor": 250000.0
+      },
+      {
+        "ano": 2026,
+        "valor": 0.0
+      }
+    ],
+    "contratos": {
+      "desde": 2013,
+      "quantidade": 2,
+      "empresas": 1
+    }
+  },
   "fontes": [
     {
       "recurso_id": "camara.cota",

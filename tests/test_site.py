@@ -82,13 +82,30 @@ def test_esquema_recusa_campo_a_mais_num_caso():
     [
         ("parlamentar/camara-900001.json", "casos"),
         ("resumo.json", "casos_recentes"),
+        ("resumo.json", "series"),
     ],
 )
-def test_casos_sao_opcionais_enquanto_o_site_no_ar_nao_os_usa(caminho, campo):
+def test_campos_novos_sao_opcionais_enquanto_o_site_no_ar_nao_os_usa(caminho, campo):
     validadores = carregar_validadores(ESQUEMAS)
     documento = _exemplos()[caminho]
     del documento[campo]
     assert list(validadores[tipo_do_caminho(caminho)].iter_errors(documento)) == []
+
+
+def test_series_do_exemplo_somam_os_totais():
+    resumo = _exemplos()["resumo.json"]
+    series = resumo["series"]
+    ano_em_curso = int(resumo["gerado_em"][:4])
+    for serie, total in (("cota", "cota"), ("emendas", "emendas_pago")):
+        assert [p["ano"] for p in series[serie]] == list(range(2016, ano_em_curso + 1))
+        assert sum(p["valor"] for p in series[serie]) == resumo["totais"][total]
+
+
+def test_esquema_recusa_ano_em_texto_na_serie():
+    validadores = carregar_validadores(ESQUEMAS)
+    documento = _exemplos()["resumo.json"]
+    documento["series"]["cota"][0]["ano"] = "2016"
+    assert list(validadores["resumo"].iter_errors(documento))
 
 
 def test_exemplos_de_casos_combinam_entre_si():

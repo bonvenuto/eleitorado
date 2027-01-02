@@ -110,6 +110,11 @@ export interface FonteReduzida {
 }
 
 /** resumo.json */
+export interface ValorDoAno {
+  ano: number
+  valor: number
+}
+
 export interface Resumo {
   esquema: 1
   gerado_em: string
@@ -131,6 +136,12 @@ export interface Resumo {
   alertas_recentes: Alerta[]
   /** os 10 casos mais recentes da aba `parlamentares` */
   casos_recentes?: Caso[]
+  /** cota e emendas de 2016 ao ano em curso, sem buraco; contratos só no total */
+  series?: {
+    cota: ValorDoAno[]
+    emendas: ValorDoAno[]
+    contratos: { desde: number; quantidade: number; empresas: number }
+  }
   fontes: Fonte[]
   fontes_reduzidas: FonteReduzida[]
 }
