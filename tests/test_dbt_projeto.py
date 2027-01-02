@@ -107,7 +107,7 @@ def test_target_prod_parametriza_memoria_threads_e_desativa_insertion_order():
     assert prod["settings"]["preserve_insertion_order"] is False
 
 
-def test_fontes_em_atraso_erro_so_falha_grupo_diario_sem_recusa_recente():
+def test_fontes_em_atraso_erro_so_falha_grupo_diario_sem_resposta_recente():
     import re
 
     import duckdb
@@ -116,7 +116,9 @@ def test_fontes_em_atraso_erro_so_falha_grupo_diario_sem_recusa_recente():
     con.execute(
         """
         create table monitor_fontes as
-        select * replace (current_timestamp - to_hours(ultima_recusa) as ultima_recusa)
+        select * replace (
+            current_timestamp - to_hours(ultima_resposta_sem_carga) as ultima_resposta_sem_carga
+        )
         from (values
             ('cgu.ceis', 'diario', 'diaria', timestamp '2026-10-01 00:00:00', 100, 30, 54, null),
             ('cgu.cnep', 'diario', 'diaria', timestamp '2026-11-24 00:00:00', 10, 30, 54, null),
@@ -126,7 +128,7 @@ def test_fontes_em_atraso_erro_so_falha_grupo_diario_sem_recusa_recente():
              null),
             ('tse.bens', 'tse', 'mensal', null, null, 840, 960, null)
         ) t(recurso_id, grupo, cadencia_corrente, ultimo_sucesso, atraso_horas,
-            limite_aviso_horas, limite_erro_horas, ultima_recusa)
+            limite_aviso_horas, limite_erro_horas, ultima_resposta_sem_carga)
         """
     )
 
