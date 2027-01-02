@@ -107,7 +107,7 @@ def test_target_prod_parametriza_memoria_threads_e_desativa_insertion_order():
     assert prod["settings"]["preserve_insertion_order"] is False
 
 
-def test_fontes_em_atraso_erro_so_falha_grupo_diario():
+def test_fontes_em_atraso_erro_so_falha_grupo_diario_sem_recusa_recente():
     import re
 
     import duckdb
@@ -116,13 +116,17 @@ def test_fontes_em_atraso_erro_so_falha_grupo_diario():
     con.execute(
         """
         create table monitor_fontes as
-        select * from (values
-            ('cgu.ceis', 'diario', 'diaria', timestamp '2026-10-01 00:00:00', 100, 30, 54),
-            ('cgu.cnep', 'diario', 'diaria', timestamp '2026-11-24 00:00:00', 10, 30, 54),
-            ('rfb.empresas', 'receita', 'mensal', timestamp '2026-10-01 00:00:00', 1200, 840, 960),
-            ('tse.bens', 'tse', 'mensal', null, null, 840, 960)
+        select * replace (current_timestamp - to_hours(ultima_recusa) as ultima_recusa)
+        from (values
+            ('cgu.ceis', 'diario', 'diaria', timestamp '2026-10-01 00:00:00', 100, 30, 54, null),
+            ('cgu.cnep', 'diario', 'diaria', timestamp '2026-11-24 00:00:00', 10, 30, 54, null),
+            ('camara.ceap', 'diario', 'diaria', timestamp '2026-10-01 00:00:00', 100, 30, 54, 3),
+            ('senado.ceaps', 'diario', 'diaria', timestamp '2026-10-01 00:00:00', 100, 30, 54, 80),
+            ('rfb.empresas', 'receita', 'mensal', timestamp '2026-10-01 00:00:00', 1200, 840, 960,
+             null),
+            ('tse.bens', 'tse', 'mensal', null, null, 840, 960, null)
         ) t(recurso_id, grupo, cadencia_corrente, ultimo_sucesso, atraso_horas,
-            limite_aviso_horas, limite_erro_horas)
+            limite_aviso_horas, limite_erro_horas, ultima_recusa)
         """
     )
 
@@ -132,9 +136,11 @@ def test_fontes_em_atraso_erro_so_falha_grupo_diario():
         sql = re.sub(r"\{\{\s*ref\('monitor_fontes'\)\s*\}\}", "monitor_fontes", sql)
         return [linha[0] for linha in con.execute(sql).fetchall()]
 
-    assert _rodar("dbt/tests/fontes_em_atraso_erro.sql") == ["cgu.ceis"]
+    assert _rodar("dbt/tests/fontes_em_atraso_erro.sql") == ["cgu.ceis", "senado.ceaps"]
     assert set(_rodar("dbt/tests/fontes_em_atraso_aviso.sql")) == {
         "cgu.ceis",
+        "camara.ceap",
+        "senado.ceaps",
         "rfb.empresas",
         "tse.bens",
     }

@@ -23,6 +23,15 @@ from coletor.meta import HistoricoColetas, RegistroColeta
 
 EXPIRACAO_SNAPSHOT_DIAS = 60
 
+# Medido em out-dez/2026 (docs/superpowers/specs/2027-01-02-recusa-de-carga-encolhida-design.md):
+# arquivo truncado na fonte perde de 24% a 73% das linhas; retificação de verdade, até 4,1%.
+QUEDA_RECUSADA_PCT = 10
+QUEDA_MINIMA_LINHAS = 20  # em arquivos de poucas linhas, 10% é ruído
+
+
+class CargaRecusada(Exception):
+    """A carga encolheu demais em relação à anterior, que continua valendo."""
+
 
 @dataclass
 class Dependencias:
@@ -70,6 +79,17 @@ def nao_publicada(
     return erro.status == 404 and competencia.data.year == hoje.year and hoje.month <= 3
 
 
+def conferir_queda(linhas: int, antes: int | None) -> None:
+    """Recusa a carga com muito menos linhas que a anterior: a fonte pode ter vindo truncada."""
+    if antes is None or antes - linhas < QUEDA_MINIMA_LINHAS:
+        return
+    if 100 * (antes - linhas) >= QUEDA_RECUSADA_PCT * antes:
+        raise CargaRecusada(
+            f"{linhas} linhas contra {antes} da carga anterior, que foi mantida; "
+            "se a queda for real, colete com --aceitar-queda"
+        )
+
+
 def _descrever(erro: Exception) -> str:
     return f"{type(erro).__name__}: {erro}"
 
@@ -84,6 +104,7 @@ def _converter_e_carregar(
     deps: Dependencias,
     pasta: Path,
     destino: str,
+    aceitar_queda: bool = True,
 ) -> None:
     controle = Controle(
         registro.coleta_id, competencia.rotulo, competencia.data, uri_original, deps.agora()
@@ -93,6 +114,9 @@ def _converter_e_carregar(
         resultado = csv_para_parquet(preparado.csv, parquet, recurso.recurso.formato, controle)
     else:
         resultado = registros_para_parquet(preparado.registros or [], parquet, controle)
+    registro.linhas = resultado.linhas
+    if not aceitar_queda:
+        conferir_queda(resultado.linhas, historico.linhas_referencia(recurso, competencia))
     carga = deps.warehouse.carregar_parquet(
         tabela_destino(recurso, destino),
         parquet,
@@ -101,7 +125,6 @@ def _converter_e_carregar(
         registro.coleta_id,
     )
     registro.arquivo_carga = carga.caminho
-    registro.linhas = carga.linhas
     registro.colunas = resultado.colunas
     referencia = historico.colunas_referencia(recurso.id, competencia)
     registro.esquema_alterado = referencia is not None and [o for o, _ in referencia] != [
@@ -116,6 +139,7 @@ def coletar(
     deps: Dependencias,
     execucao_id: str,
     forcar: bool = False,
+    aceitar_queda: bool = False,
 ) -> RegistroColeta:
     if recurso.recurso.adaptador == "tse_zip":
         from coletor.tse.coleta import coletar_tse
@@ -177,8 +201,12 @@ def coletar(
                 deps,
                 pasta,
                 "raw",
+                aceitar_queda=aceitar_queda or not recurso.recurso.recusar_queda,
             )
             return registro.finalizar("carregada", deps.agora())
+        except CargaRecusada as erro:
+            registro.erro = _descrever(erro)
+            return registro.finalizar("recusada", deps.agora())
         except ErroHttp as erro:
             registro.erro = _descrever(erro)
             registro.http_status = erro.status

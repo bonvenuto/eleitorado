@@ -100,6 +100,10 @@ Desenho em `docs/superpowers/specs/2026-10-06-agente-investigador-design.md`.
 - **Execução diária:** `.github/workflows/pipeline.yml`, às 07:30 (Brasília): restaura o lago (cache
   do Actions ou bucket), coleta, roda o `dbt build`, salva o estado no bucket e publica marts e
   linhagem no R2. Uma falha em qualquer passo gera e-mail do GitHub.
+- **Carga recusada:** se um arquivo vem com 10% ou mais (e ao menos 20) linhas a menos que o anterior,
+  o coletor mantém os dados anteriores, arquiva o original e tenta de novo no dia seguinte; o job
+  termina vermelho, mas os marts são publicados. Se a queda for real, dispare o workflow à mão com
+  `aceitar_queda` preenchido, como `camara.ceap:2026` (`<recurso>` ou `<recurso>:<competência>`).
 - **Primeira carga:** dispare o workflow à mão com `reconstruir` marcado.
 - **Público:** `manifesto.json`, `marts/` e `linhagem/index.html` no bucket R2, em
   <https://pub-e140b10136c94c9eb7cdb0a31fe603f3.r2.dev> (endereço `r2.dev`, até haver domínio próprio). Os arquivos são

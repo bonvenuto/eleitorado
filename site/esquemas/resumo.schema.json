@@ -80,7 +80,7 @@
         "additionalProperties": false,
         "required": [
           "recurso_id", "competencia", "coletada_em", "linhas_antes", "linhas_depois",
-          "variacao_pct"
+          "variacao_pct", "recusada"
         ],
         "properties": {
           "recurso_id": { "$ref": "comum.schema.json#/$defs/texto" },
@@ -88,7 +88,8 @@
           "coletada_em": { "$ref": "comum.schema.json#/$defs/instante_ou_nulo" },
           "linhas_antes": { "$ref": "comum.schema.json#/$defs/inteiro_ou_nulo" },
           "linhas_depois": { "$ref": "comum.schema.json#/$defs/inteiro_ou_nulo" },
-          "variacao_pct": { "$ref": "comum.schema.json#/$defs/valor_ou_nulo" }
+          "variacao_pct": { "$ref": "comum.schema.json#/$defs/valor_ou_nulo" },
+          "recusada": { "type": "boolean" }
         }
       }
     }

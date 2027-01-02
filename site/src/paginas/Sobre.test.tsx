@@ -81,6 +81,16 @@ describe('página sobre', () => {
     }
   })
 
+  it('coleta recusada: diz que os dados anteriores ficaram', async () => {
+    renderizarSite('/sobre')
+    const tabela = await screen.findByRole('table', { name: 'Fontes que encolheram' })
+    const aviso = /o site manteve os dados anteriores/
+    const linhas = within(tabela).getAllByRole('row')
+    expect(linhas.filter((l) => aviso.test(l.textContent ?? ''))).toEqual([
+      within(tabela).getByRole('row', { name: /2026.*-25,0%/ }),
+    ])
+  })
+
   it('nenhuma fonte encolheu', async () => {
     servir({ 'resumo.json': { ...exemplo<object>('resumo.json'), fontes_reduzidas: [] } })
     renderizarSite('/sobre')

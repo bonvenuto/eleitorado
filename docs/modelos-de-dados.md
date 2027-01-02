@@ -1066,7 +1066,7 @@ flowchart LR
 
 #### alerta_fonte_reduzida
 
-**Alerta: fonte que encolheu.** Carga com pelo menos 10% menos linhas que a anterior da mesma série (mesma competência, ou o snapshot anterior). Sinaliza dado apagado ou republicado na fonte.
+**Alerta: fonte que encolheu.** Carga com pelo menos 10% menos linhas que a anterior da mesma série (mesma competência, ou o snapshot anterior). Sinaliza dado apagado ou republicado na fonte. Inclui as cargas que o coletor recusou (`carga_recusada`): nelas, os dados publicados continuam sendo os da carga anterior.
 
 - **Grão:** carga
 - **Chave:** `alerta_id`
@@ -1075,7 +1075,7 @@ flowchart LR
 - **Volume:** 14 linhas, 3,5 KB
 - **Modelos de origem:** `stg_meta__coletas`, `stg_meta__fontes`
 - **Testes:** `not_null(alerta_id)`, `sem_cpf_completo`, `unique(alerta_id)`
-- **Testes unitários:** `fonte_reduzida_compara_com_a_carga_anterior`
+- **Testes unitários:** `fonte_reduzida_compara_com_a_carga_anterior`, `fonte_reduzida_mostra_a_carga_recusada_uma_vez`
 
 > Os originais das duas versões ficam arquivados no bucket privado, para comparação.
 >
@@ -1087,11 +1087,12 @@ flowchart LR
 | `recurso_id` | VARCHAR | Recurso do coletor (`<órgão>.<recurso>`, ex.: `cgu.ceis`). |
 | `competencia` | VARCHAR | Competência da coleta (`AAAA`, `AAAA-MM`, `AAAA-MM-DD` ou data do snapshot). |
 | `coleta_id` | VARCHAR | Coleta que gerou a carga. |
-| `coleta_id_antes` | VARCHAR | Coleta da carga anterior da mesma série. |
+| `coleta_id_antes` | VARCHAR | Coleta da última carga que valeu, da mesma série. |
 | `coletada_em` | TIMESTAMP WITH TIME ZONE | Momento em que a carga terminou (UTC). |
 | `linhas_antes` | BIGINT | Linhas da carga anterior. |
 | `linhas_depois` | BIGINT | Linhas da carga nova. |
 | `variacao_pct` | DOUBLE | Variação percentual de linhas (negativa). |
+| `carga_recusada` | BOOLEAN | O coletor recusou a carga e manteve a anterior. A mesma recusa repetida em dias seguidos aparece uma vez. |
 | `regra` | VARCHAR | Descrição em texto da regra que gerou o alerta. |
 
 ### Monitoramento
@@ -1107,7 +1108,7 @@ flowchart LR
 - **Volume:** 16 linhas, 2,6 KB
 - **Modelos de origem:** `stg_meta__coletas`, `stg_meta__fontes`
 - **Testes:** `not_null(recurso_id)`, `unique(recurso_id)`
-- **Testes unitários:** `monitor_sem_alteracao_conta_como_sucesso`
+- **Testes unitários:** `monitor_sem_alteracao_conta_como_sucesso`, `monitor_recusa_nao_conta_como_sucesso`
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
@@ -1116,7 +1117,8 @@ flowchart LR
 | `cadencia_corrente` | VARCHAR | Cadência de coleta do recurso: `diaria`, `semanal` ou `mensal`. |
 | `ultima_coleta` | TIMESTAMP WITH TIME ZONE | Início da última coleta (UTC). |
 | `ultimo_sucesso` | TIMESTAMP WITH TIME ZONE | Fim da última coleta bem-sucedida (`carregada` ou `sem_alteracao`). |
-| `status_ultima_coleta` | VARCHAR | Status da última coleta (`carregada`, `sem_alteracao`, `nao_publicada`, `adiada`, `falha`). |
+| `ultima_recusa` | TIMESTAMP WITH TIME ZONE | Fim da última coleta recusada por encolher demais. Recente, evita que o teste de atraso trave a publicação. |
+| `status_ultima_coleta` | VARCHAR | Status da última coleta (`carregada`, `sem_alteracao`, `nao_publicada`, `adiada`, `recusada`, `falha`). |
 | `linhas_ultima_carga` | BIGINT | Linhas da última carga com dados novos. |
 | `mudancas_esquema_30d` | DOUBLE | Coletas com mudança de esquema nos últimos 30 dias. |
 | `atraso_horas` | BIGINT | Horas desde o último sucesso. |
@@ -1969,7 +1971,7 @@ Toda execução roda os testes do dbt **antes** de publicar; um teste com erro i
   para serviços médicos) e despesas de cota com datas futuras. Ficam como publicados e marcados
   (`valor_suspeito`, `data_emissao_valida`); exclua-os de somas e séries.
 - **Republicação nas fontes:** as fontes reescrevem dados antigos. O `alerta_fonte_reduzida` registra quando isso diminui o volume.
-- **Arquivos parciais da CEAP:** às vezes a Câmara publica um arquivo anual incompleto e depois o completa (2008–2021 em 2026-10-05; 2008–2017 em 2026-11-24; 2025 até 2026-12-20; 2026 em 2026-12-24 e 2026-12-31). A carga de 2026-12-31 veio sem nenhuma passagem SIGEPA e, pela contagem de linhas, as de 2026 anteriores a 2026-12-22 também. Uma carga parcial fica no ar até a próxima coleta do ano, que é diária no ano corrente e semanal nos anteriores; No log, `fontes_reduzidas_recentes` avisa quando o arquivo encolhe e `cota_categorias_sumidas` quando uma categoria some do ano; uma perda parcial num arquivo que já chega incompleto passa sem aviso. Como o `despesa_id` da Câmara é o hash da linha, ele muda quando a fonte corrige qualquer campo dela (o arquivo parcial de 2026-12-31 veio com campos vazios, então os ids de 2026 mudam na carga completa).
+- **Arquivos parciais da CEAP:** às vezes a Câmara publica um arquivo anual incompleto e depois o completa (2008–2021 em 2026-10-05; 2008–2017 em 2026-11-24; 2025 até 2026-12-20; 2026 em 2026-12-24 e 2026-12-31). A carga de 2026-12-31 veio sem nenhuma passagem SIGEPA e, pela contagem de linhas, as de 2026 anteriores a 2026-12-22 também. Desde 2027-01 o coletor recusa a carga que perde 10% ou mais das linhas e mantém a anterior; uma perda menor, ou um arquivo que já começa incompleto, ainda entra e fica no ar até a próxima coleta do ano (diária no ano corrente, semanal nos anteriores). No log, `fontes_reduzidas_recentes` avisa quando o arquivo encolhe e `cota_categorias_sumidas` quando uma categoria some do ano; uma perda parcial num arquivo que já chega incompleto passa sem aviso. Como o `despesa_id` da Câmara é o hash da linha, ele muda quando a fonte corrige qualquer campo dela (o arquivo parcial de 2026-12-31 veio com campos vazios, então os ids de 2026 mudam na carga completa).
 - Alertas são **indícios para investigar**, não constatação de irregularidade.
 
 

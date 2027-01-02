@@ -94,7 +94,8 @@ select
                         'coletada_em': {{ site_instante('coletada_em') }},
                         'linhas_antes': linhas_antes,
                         'linhas_depois': linhas_depois,
-                        'variacao_pct': variacao_pct
+                        'variacao_pct': variacao_pct,
+                        'recusada': carga_recusada
                     }
                     order by coletada_em desc, recurso_id
                 ),

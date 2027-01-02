@@ -181,6 +181,7 @@ class Sucesso:
     sha256_conteudo: str | None
     competencia_data: date | None
     colunas: list[list[str]] | None
+    linhas: int | None = None  # da última carga
 
 
 class HistoricoColetas:
@@ -220,6 +221,18 @@ class HistoricoColetas:
             return None
         return max(anteriores, key=lambda s: (s.competencia_data, s.finalizada_em)).colunas
 
+    def linhas_referencia(self, recurso: RecursoCompleto, competencia: Competencia) -> int | None:
+        """Linhas da última carga da mesma competência ou, nos snapshots, do recurso."""
+        if recurso.recurso.publicacao == "por_competencia":
+            mesma = self._sucessos.get((recurso.id, competencia.rotulo))
+            return mesma.linhas if mesma else None
+        cargas = [
+            sucesso
+            for (rid, _), sucesso in self._sucessos.items()
+            if rid == recurso.id and sucesso.linhas is not None
+        ]
+        return max(cargas, key=lambda s: s.finalizada_em).linhas if cargas else None
+
     def registrar(self, registro: RegistroColeta) -> None:
         recarga_no_raw = registro.status == "recarregada" and registro.destino == "raw"
         if registro.status not in STATUS_SUCESSO and not recarga_no_raw:
@@ -228,12 +241,19 @@ class HistoricoColetas:
             return
         chave = (registro.recurso_id, registro.competencia)
         anterior = self._sucessos.get(chave)
-        colunas = registro.colunas if registro.status in ("carregada", "recarregada") else None
-        if colunas is None and anterior is not None:
-            colunas = anterior.colunas
+        carregou = registro.status in ("carregada", "recarregada")
+        colunas = registro.colunas if carregou else None
+        linhas = registro.linhas if carregou else None
+        if anterior is not None:
+            colunas = anterior.colunas if colunas is None else colunas
+            linhas = anterior.linhas if linhas is None else linhas
         assert registro.finalizada_em is not None
         self._sucessos[chave] = Sucesso(
-            registro.finalizada_em, registro.sha256_conteudo, registro.competencia_data, colunas
+            registro.finalizada_em,
+            registro.sha256_conteudo,
+            registro.competencia_data,
+            colunas,
+            linhas,
         )
 
 
@@ -246,14 +266,14 @@ WITH sucesso AS (
   WHERE status IN ('carregada', 'sem_alteracao', 'recarregada') AND destino = 'raw'
 ),
 carga AS (
-  SELECT orgao, recurso, competencia, colunas,
+  SELECT orgao, recurso, competencia, colunas, linhas,
          ROW_NUMBER() OVER (
            PARTITION BY orgao, recurso, competencia ORDER BY finalizada_em DESC) AS ordem
   FROM coletas
   WHERE status IN ('carregada', 'recarregada') AND destino = 'raw'
 )
 SELECT s.orgao, s.recurso, s.competencia, s.competencia_data, s.finalizada_em,
-       s.sha256_conteudo, c.colunas
+       s.sha256_conteudo, c.colunas, c.linhas
 FROM sucesso AS s
 LEFT JOIN carga AS c
   ON c.orgao = s.orgao AND c.recurso = s.recurso AND c.competencia = s.competencia AND c.ordem = 1
@@ -280,7 +300,11 @@ class RepositorioMeta:
             colunas = json.loads(linha["colunas"]) if linha.get("colunas") else None
             chave = (f"{linha['orgao']}.{linha['recurso']}", linha["competencia"])
             sucessos[chave] = Sucesso(
-                linha["finalizada_em"], linha["sha256_conteudo"], linha["competencia_data"], colunas
+                linha["finalizada_em"],
+                linha["sha256_conteudo"],
+                linha["competencia_data"],
+                colunas,
+                linha["linhas"],
             )
         return HistoricoColetas(sucessos)
 

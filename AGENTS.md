@@ -138,6 +138,11 @@ Se o PR mexe em `site/`, também (em `site/`): `npm ci`, `npm run lint`, `npm ru
   build verde, e recusa apagar mais de 5 arquivos de `marts/` sem `--permitir-remocoes`: em
   31/10/2026 o disco do runner encheu, o runner perdeu o passo do dbt e o `publicar` subiu um
   build incompleto e apagou 48 marts do bucket.
+- **Carga recusada** (status `recusada`): perda de 10% ou mais e de ao menos 20 linhas contra a última
+  carga que valeu. A partição anterior fica, a coleta se repete a cada dia e o pipeline sai com 3.
+  Aceite só depois de comparar os originais, com `aceitar_queda` no workflow (o usuário dispara) ou
+  `coletor coletar ... --aceitar-queda`; `--forcar` não aceita. Recurso de janela móvel leva
+  `recusar_queda: false` no manifesto.
 - **Disco do runner:** o spill do DuckDB nos modelos de licitação enche o disco; o pipeline
   libera os SDKs que não usa antes de começar e registra `df -h` depois do dbt.
 - **Lago no cache do Actions** sempre cifrado com GPG (secret `LAGO_CHAVE`): workflows de PR,

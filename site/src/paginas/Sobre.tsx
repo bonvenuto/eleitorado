@@ -6,7 +6,7 @@ import { PADRAO_DADOS_URL } from '../caminhos'
 import { carregarResumo } from '../dados'
 import { nomeDaFonte } from '../fontes'
 import { TRACO, formatarInstante, formatarInteiro, formatarPercentual } from '../formato'
-import type { Fonte, Resumo } from '../tipos'
+import type { Fonte, FonteReduzida, Resumo } from '../tipos'
 import { useDados } from '../useDados'
 import { useTitulo } from '../useTitulo'
 
@@ -60,6 +60,19 @@ function NomeDaFonte({ fonte }: { fonte: Fonte }) {
   )
 }
 
+function NomeDaReduzida({ fonte }: { fonte: FonteReduzida }) {
+  return (
+    <>
+      {nomeDaFonte(fonte.recurso_id)}
+      {fonte.recusada && (
+        <span className="block text-caption text-ash">
+          Coleta recusada: o site manteve os dados anteriores.
+        </span>
+      )}
+    </>
+  )
+}
+
 function Fontes({ resumo }: { resumo: Resumo }) {
   return (
     <>
@@ -79,7 +92,7 @@ function Fontes({ resumo }: { resumo: Resumo }) {
       <Subtitulo>Fontes que encolheram</Subtitulo>
       <Texto>
         Quando uma coleta traz bem menos linhas que a anterior, a fonte pode ter perdido dados
-        na origem. Os números do site dependem dessas fontes.
+        na origem. Se a queda é grande demais, a coleta é recusada e os dados anteriores ficam.
       </Texto>
       {resumo.fontes_reduzidas.length === 0 ? (
         <p className="text-ash">Nenhuma fonte encolheu na última coleta.</p>
@@ -91,7 +104,7 @@ function Fontes({ resumo }: { resumo: Resumo }) {
           linhas={resumo.fontes_reduzidas.map((f, i) => ({
             chave: `${i}`,
             celulas: [
-              nomeDaFonte(f.recurso_id),
+              <NomeDaReduzida fonte={f} />,
               f.competencia ?? TRACO,
               formatarInstante(f.coletada_em),
               formatarInteiro(f.linhas_antes),

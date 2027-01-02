@@ -32,7 +32,7 @@ class ResumoColetas:
             self.nao_publicadas += 1
         elif status == "adiada":
             self.adiadas += 1
-        else:
+        else:  # "recusada" também: alguém precisa olhar
             self.falhas += 1
 
     @property
@@ -59,7 +59,9 @@ def rodar(
     repositorio: RepositorioMeta,
     execucao_id: str,
     forcar: bool = False,
+    aceitar_queda: frozenset[str] = frozenset(),
 ) -> ResumoColetas:
+    """`aceitar_queda`: `<recurso>` ou `<recurso>:<competência>` cuja carga pode encolher."""
     resumo = ResumoColetas()
     bloqueados: set[str] = set()
     for tarefa in tarefas:
@@ -75,7 +77,18 @@ def rodar(
             continue
         if tarefa.recurso.recurso.pausa_segundos:
             deps.dormir(tarefa.recurso.recurso.pausa_segundos)
-        registro = coletar(tarefa.recurso, tarefa.competencia, historico, deps, execucao_id, forcar)
+        alvos = {tarefa.recurso.id}
+        if tarefa.competencia:
+            alvos.add(f"{tarefa.recurso.id}:{tarefa.competencia.rotulo}")
+        registro = coletar(
+            tarefa.recurso,
+            tarefa.competencia,
+            historico,
+            deps,
+            execucao_id,
+            forcar,
+            not alvos.isdisjoint(aceitar_queda),
+        )
         historico.registrar(registro)
         if registro.status == "adiada":
             bloqueados.add(servidor)

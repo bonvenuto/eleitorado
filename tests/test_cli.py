@@ -3,6 +3,7 @@ import pytest
 
 from coletor.cli import main
 from coletor.dbt import ResultadoDbt
+from coletor.execucao import ResumoColetas
 from tests.amostras import CEAP_CSV, CNEP_CSV, PAGINA_CGU, RAIZ, zip_com
 
 PAGINA = "https://portaldatransparencia.gov.br/download-de-dados/cnep"
@@ -221,3 +222,33 @@ def test_publicar_execucao_explicita_mesmas_vars_e_saida(deps, tmp_path, monkeyp
         == 0
     )
     assert vistos == ["docs", "legado", "C2"]
+
+
+def test_aceitar_queda_com_recurso_desconhecido_e_erro_de_uso(deps, capsys, monkeypatch):
+    monkeypatch.setattr("coletor.cli.rodar", lambda *a: ResumoColetas())
+    assert _rodar(["executar", "--aceitar-queda", "camara.cepa:2026"], deps) == 2
+    assert "camara.cepa" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("argumentos", "esperado"),
+    [
+        (
+            ["executar", "--aceitar-queda", "camara.ceap:2026, cgu.ceis"],
+            {"camara.ceap:2026", "cgu.ceis"},
+        ),
+        (["executar"], set()),
+        (["coletar", "camara.ceap", "--competencia", "2026", "--aceitar-queda"], {"camara.ceap"}),
+        (["coletar", "camara.ceap", "--competencia", "2026"], set()),
+    ],
+)
+def test_aceitar_queda_chega_as_coletas(deps, monkeypatch, argumentos, esperado):
+    recebidos = []
+
+    def rodar_falso(tarefas, historico, deps_, repo, execucao_id, forcar, aceitar_queda):
+        recebidos.append(aceitar_queda)
+        return ResumoColetas()
+
+    monkeypatch.setattr("coletor.cli.rodar", rodar_falso)
+    assert _rodar(argumentos, deps) == 0
+    assert recebidos == [esperado]
