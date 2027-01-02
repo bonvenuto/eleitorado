@@ -1,16 +1,27 @@
 -- `resumo.json` (spec do site, seção 4.2): números da capa, tipos de alerta com o texto do seed e a
--- quantidade, os 20 alertas mais recentes de correspondência forte, a situação das fontes e as
--- fontes que encolheram. É o único arquivo com `gerado_em`.
-with tipos as (
+-- quantidade, os 20 alertas mais recentes de correspondência forte, os 10 casos mais recentes da aba
+-- de parlamentares, a situação das fontes e as fontes que encolheram. É o único arquivo com
+-- `gerado_em`.
+with casos_por_tipo as (
+    select tipo, count(*) as casos, sum(documentos)::bigint as documentos
+    from {{ ref('site_casos') }}
+    group by tipo
+),
+
+tipos as (
     select
         t.tipo,
         t.titulo,
         t.explicacao,
         t.cautela,
         t.ordem,
-        count(a.alerta_id) as quantidade
+        count(a.alerta_id) as quantidade,
+        coalesce(any_value(c.casos), 0) as casos,
+        coalesce(any_value(c.documentos), 0) as documentos,
+        min(a.regra) as regra
     from {{ ref('site_alerta_tipos') }} as t
     left join {{ ref('site_alertas') }} as a on a.tipo = t.tipo
+    left join casos_por_tipo as c on c.tipo = t.tipo
     group by t.tipo, t.titulo, t.explicacao, t.cautela, t.ordem
 ),
 
@@ -20,6 +31,14 @@ recentes as (
     where correspondencia = 'forte' and data_fato <= current_date
     order by {{ site_ordem_alertas() }}
     limit 20
+),
+
+casos_recentes as (
+    select *
+    from {{ ref('site_casos') }}
+    where aba = 'parlamentares' and not fraca and data is not null
+    order by {{ site_ordem_casos() }}
+    limit 10
 )
 
 select
@@ -51,7 +70,8 @@ select
                 list(
                     {
                         'tipo': tipo, 'titulo': titulo, 'explicacao': explicacao,
-                        'cautela': cautela, 'ordem': ordem, 'quantidade': quantidade
+                        'cautela': cautela, 'ordem': ordem, 'quantidade': quantidade,
+                        'casos': casos, 'documentos': documentos, 'regra': regra
                     }
                     order by ordem
                 ),
@@ -62,6 +82,10 @@ select
         'alertas_recentes': (
             select coalesce(list({{ site_alerta_json() }} order by {{ site_ordem_alertas() }}), [])
             from recentes
+        ),
+        'casos_recentes': (
+            select coalesce(list({{ site_caso_json() }} order by {{ site_ordem_casos() }}), [])
+            from casos_recentes
         ),
         'fontes': (
             select coalesce(
@@ -103,4 +127,11 @@ select
             )
             from {{ ref('alerta_fonte_reduzida') }}
         )
-    })::varchar as conteudo
+    })::varchar as conteudo,
+    (
+        select string_agg(caso_id, ' ' order by {{ site_ordem_casos() }}) from casos_recentes
+    ) as casos_recentes,
+    (
+        select string_agg(concat_ws(' ', tipo, quantidade, documentos, casos), ', ' order by ordem)
+        from tipos
+    ) as totais_por_tipo

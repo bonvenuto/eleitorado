@@ -8,6 +8,10 @@ import pConJson from '../exemplos/busca/empresas/p_con.json'
 import pEmpJson from '../exemplos/busca/empresas/p_emp.json'
 import parlamentaresJson from '../exemplos/busca/parlamentares.json'
 import blocoJson from '../exemplos/empresa/b_112.json'
+import detalheEmpresaJson from '../exemplos/casos/detalhe/b2.json'
+import detalheParlamentarJson from '../exemplos/casos/detalhe/a1.json'
+import indiceOrgaosJson from '../exemplos/casos/indice-orgaos.json'
+import indiceParlamentaresJson from '../exemplos/casos/indice-parlamentares.json'
 import camaraJson from '../exemplos/parlamentar/camara-900001.json'
 import senadoJson from '../exemplos/parlamentar/senado-900002.json'
 import resumoJson from '../exemplos/resumo.json'
@@ -16,6 +20,8 @@ import type {
   BlocoEmpresas,
   BuscaEmpresas,
   BuscaParlamentares,
+  DetalheCasos,
+  IndiceCasos,
   PaginaAlertas,
   Resumo,
 } from './tipos'
@@ -24,12 +30,23 @@ const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ESQUEMAS = path.join(SITE, 'esquemas')
 const EXEMPLOS = path.join(SITE, 'exemplos')
 const BASE = 'https://eleitorado.pages.dev/esquemas/'
-const TIPOS = ['resumo', 'busca-parlamentares', 'busca-empresas', 'parlamentar', 'empresa', 'alertas']
+const TIPOS = [
+  'resumo',
+  'busca-parlamentares',
+  'busca-empresas',
+  'parlamentar',
+  'empresa',
+  'alertas',
+  'casos-indice',
+  'casos-detalhe',
+]
 
 function tipoDoCaminho(caminho: string): string {
   if (caminho === 'resumo.json') return 'resumo'
   if (caminho === 'busca/parlamentares.json') return 'busca-parlamentares'
   if (caminho.startsWith('busca/empresas/')) return 'busca-empresas'
+  if (caminho.startsWith('casos/indice-')) return 'casos-indice'
+  if (caminho.startsWith('casos/detalhe/')) return 'casos-detalhe'
   const pasta = caminho.split('/')[0] ?? ''
   if (['parlamentar', 'empresa', 'alertas'].includes(pasta)) return pasta
   throw new Error(`caminho sem tipo: ${caminho}`)
@@ -106,5 +123,22 @@ const exemplosCabemNosTipos: [
   Ampliar<ArquivoParlamentar>,
   Ampliar<BlocoEmpresas>,
   Ampliar<PaginaAlertas>,
-] = [resumoJson, parlamentaresJson, pEmpJson, pConJson, camaraJson, senadoJson, blocoJson, alertasJson]
+  Ampliar<IndiceCasos>,
+  Ampliar<IndiceCasos>,
+  Ampliar<DetalheCasos>,
+  Ampliar<DetalheCasos>,
+] = [
+  resumoJson,
+  parlamentaresJson,
+  pEmpJson,
+  pConJson,
+  camaraJson,
+  senadoJson,
+  blocoJson,
+  alertasJson,
+  indiceParlamentaresJson,
+  indiceOrgaosJson,
+  detalheParlamentarJson,
+  detalheEmpresaJson,
+]
 void exemplosCabemNosTipos

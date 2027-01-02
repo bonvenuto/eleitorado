@@ -1,0 +1,74 @@
+{
+  "esquema": 1,
+  "bloco": "b2",
+  "casos": {
+    "b20000000003": {
+      "documentos": [
+        {
+          "documento_id": "cgu:200001:5:000012023",
+          "origem": "licitacao",
+          "data": "2023-05-05",
+          "valor": null,
+          "url": null,
+          "correspondencia": "forte",
+          "periodo_inicio": null,
+          "descricao": "Participantes da mesma licitação de MINISTERIO EXEMPLO com 2 sócio(s) em comum",
+          "alertas": [
+            {
+              "alerta_id": "c3a7b2d4e6f8091a2b3c4d5e6f708192",
+              "sancao_id": null
+            }
+          ]
+        }
+      ],
+      "sancoes": []
+    },
+    "b20000000004": {
+      "documentos": [
+        {
+          "documento_id": "pncp:99888777000166-2-000012/2026",
+          "origem": "contrato",
+          "data": "2026-02-10",
+          "valor": 300000.0,
+          "url": "https://pncp.gov.br/app/contratos/99888777000166/2026/12",
+          "correspondencia": "forte",
+          "periodo_inicio": null,
+          "descricao": null,
+          "alertas": [
+            {
+              "alerta_id": "d4b8c3e5f7a9102b3c4d5e6f70819203",
+              "sancao_id": "ceis:123456"
+            }
+          ]
+        },
+        {
+          "documento_id": "cgu:200001:000092025",
+          "origem": "contrato",
+          "data": "2025-11-03",
+          "valor": 50000.0,
+          "url": null,
+          "correspondencia": "fraca",
+          "periodo_inicio": null,
+          "descricao": null,
+          "alertas": [
+            {
+              "alerta_id": "e5c9d4f6a8b0213c4d5e6f7081920314",
+              "sancao_id": "ceis:123456"
+            }
+          ]
+        }
+      ],
+      "sancoes": [
+        {
+          "sancao_id": "ceis:123456",
+          "cadastro": "CEIS",
+          "categoria": "Impedimento/proibição de contratar com prazo determinado",
+          "orgao": "MINISTERIO EXEMPLO",
+          "inicio": "2025-03-01",
+          "fim": "2027-03-01",
+          "alcance": "Na Esfera e no Poder do órgão sancionador"
+        }
+      ]
+    }
+  }
+}

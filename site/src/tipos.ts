@@ -31,6 +31,41 @@ export interface Alertas {
   itens: Alerta[]
 }
 
+export type Aba = 'parlamentares' | 'orgaos'
+
+/** documentos do mesmo tipo, com a mesma empresa e o mesmo parlamentar, autor ou órgão */
+export interface Caso {
+  caso_id: string
+  aba: Aba
+  tipo: string
+  /** nulo também quando o autor da emenda não é um parlamentar do cadastro (bancada, comissão) */
+  parlamentar_id: string | null
+  parlamentar_nome: string | null
+  casa: Casa | null
+  partido: string | null
+  uf: string | null
+  /** só na aba `orgaos` */
+  orgao_nome: string | null
+  cnpj_raiz: string | null
+  empresa_nome: string | null
+  cnpj_raiz_2: string | null
+  empresa_nome_2: string | null
+  documentos: number
+  sancoes: number
+  /** soma dos documentos, cada um contado uma vez */
+  valor: number | null
+  /** documento mais recente, sem contar data futura (erro de digitação na fonte) */
+  data: string | null
+  /** algum documento tem correspondência fraca */
+  fraca: boolean
+}
+
+/** casos de um parlamentar ou empresa: os 200 mais recentes e o total */
+export interface Casos {
+  total: number
+  itens: Caso[]
+}
+
 export interface ParlamentarResumo {
   id: string
   nome: string | null
@@ -48,6 +83,10 @@ export interface AlertaTipo {
   cautela: string
   ordem: number
   quantidade: number
+  casos?: number
+  documentos?: number
+  /** a regra do alerta, igual em todos do tipo; nula quando o tipo não tem alerta */
+  regra?: string | null
 }
 
 export interface Fonte {
@@ -90,6 +129,8 @@ export interface Resumo {
   }
   alerta_tipos: AlertaTipo[]
   alertas_recentes: Alerta[]
+  /** os 10 casos mais recentes da aba `parlamentares` */
+  casos_recentes?: Caso[]
   fontes: Fonte[]
   fontes_reduzidas: FonteReduzida[]
 }
@@ -147,6 +188,7 @@ export interface ArquivoParlamentar {
     }[]
   }
   alertas: Alertas
+  casos?: Casos
 }
 
 export interface Cadastro {
@@ -200,6 +242,7 @@ export interface Empresa {
   licitacoes: { vencidas: number }
   sancoes: Sancao[]
   alertas: Alertas
+  casos?: Casos
 }
 
 /** empresa/b_<bloco>.json: empresas cuja raiz começa pelo bloco, por raiz */
@@ -217,4 +260,69 @@ export interface PaginaAlertas {
   paginas: number
   total: number
   alertas: Alerta[]
+}
+
+/** casos/indice-<aba>.json: uma posição por caso em cada coluna, do mais recente ao mais antigo */
+export interface IndiceCasos {
+  esquema: 1
+  aba: Aba
+  total: number
+  tipos: string[]
+  parlamentares: {
+    parlamentar_id: string | null
+    nome: string | null
+    casa: Casa | null
+    partido: string | null
+    uf: string | null
+  }[]
+  orgaos: string[]
+  empresas: { raiz: string | null; nome: string | null }[]
+  casos: {
+    caso_id: string[]
+    /** tipo, parlamentar, orgao, empresa e empresa_2: posição na lista do arquivo */
+    tipo: number[]
+    parlamentar: (number | null)[]
+    orgao: (number | null)[]
+    empresa: number[]
+    empresa_2: (number | null)[]
+    documentos: number[]
+    sancoes: number[]
+    valor: (number | null)[]
+    data: (string | null)[]
+    fraca: boolean[]
+  }
+}
+
+export interface DocumentoCaso {
+  /** em contrato e licitação da CGU, `cgu:<ug>:<modalidade>:<numero>` */
+  documento_id: string
+  origem: 'cota' | 'emenda' | 'contrato' | 'licitacao' | 'sociedade'
+  data: string | null
+  valor: number | null
+  /** nota na Câmara ou contrato no PNCP */
+  url: string | null
+  correspondencia: Correspondencia
+  /** desde quando a empresa está irregular ou aberta, nos tipos sobre a Receita */
+  periodo_inicio: string | null
+  /** só nos documentos sem sanção */
+  descricao: string | null
+  alertas: { alerta_id: string; sancao_id: string | null }[]
+}
+
+export interface SancaoCaso {
+  sancao_id: string
+  cadastro: string | null
+  categoria: string | null
+  orgao: string | null
+  inicio: string | null
+  fim: string | null
+  /** a quem a sanção se aplica, como está no cadastro */
+  alcance: string | null
+}
+
+/** casos/detalhe/<xx>.json: os casos cujo `caso_id` começa pelo bloco */
+export interface DetalheCasos {
+  esquema: 1
+  bloco: string
+  casos: Record<string, { documentos: DocumentoCaso[]; sancoes: SancaoCaso[] }>
 }

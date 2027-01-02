@@ -111,6 +111,91 @@
             "regra": "Parlamentar sócio (pessoa física) de empresa que aparece nos dados; senador só pelo nome"
           }
         ]
+      },
+      "casos": {
+        "total": 4,
+        "itens": [
+          {
+            "caso_id": "a10000000001",
+            "aba": "parlamentares",
+            "tipo": "cota_fornecedor_sancionado",
+            "parlamentar_id": "camara:900001",
+            "parlamentar_nome": "ANA EXEMPLO",
+            "casa": "camara",
+            "partido": "PEX",
+            "uf": "DF",
+            "orgao_nome": null,
+            "cnpj_raiz": "11222333",
+            "empresa_nome": "EMPRESA EXEMPLO LTDA",
+            "cnpj_raiz_2": null,
+            "empresa_nome_2": null,
+            "documentos": 1,
+            "sancoes": 2,
+            "valor": 1200.0,
+            "data": "2026-08-14",
+            "fraca": false
+          },
+          {
+            "caso_id": "b20000000004",
+            "aba": "orgaos",
+            "tipo": "contrato_fornecedor_sancionado",
+            "parlamentar_id": null,
+            "parlamentar_nome": null,
+            "casa": null,
+            "partido": null,
+            "uf": null,
+            "orgao_nome": "MINISTERIO EXEMPLO",
+            "cnpj_raiz": "11222333",
+            "empresa_nome": "EMPRESA EXEMPLO LTDA",
+            "cnpj_raiz_2": null,
+            "empresa_nome_2": null,
+            "documentos": 2,
+            "sancoes": 1,
+            "valor": 350000.0,
+            "data": "2026-02-10",
+            "fraca": true
+          },
+          {
+            "caso_id": "b20000000003",
+            "aba": "orgaos",
+            "tipo": "licitacao_socios_em_comum",
+            "parlamentar_id": null,
+            "parlamentar_nome": null,
+            "casa": null,
+            "partido": null,
+            "uf": null,
+            "orgao_nome": "MINISTERIO EXEMPLO",
+            "cnpj_raiz": "11222333",
+            "empresa_nome": "EMPRESA EXEMPLO LTDA",
+            "cnpj_raiz_2": "44555666",
+            "empresa_nome_2": "EMPREITEIRA MODELO SA",
+            "documentos": 1,
+            "sancoes": 0,
+            "valor": null,
+            "data": "2023-05-05",
+            "fraca": false
+          },
+          {
+            "caso_id": "a10000000002",
+            "aba": "parlamentares",
+            "tipo": "parlamentar_socio_fornecedor",
+            "parlamentar_id": "senado:900002",
+            "parlamentar_nome": "JOAO MODELO",
+            "casa": "senado",
+            "partido": "PMO",
+            "uf": "SP",
+            "orgao_nome": null,
+            "cnpj_raiz": "11222333",
+            "empresa_nome": "EMPRESA EXEMPLO LTDA",
+            "cnpj_raiz_2": null,
+            "empresa_nome_2": null,
+            "documentos": 1,
+            "sancoes": 0,
+            "valor": null,
+            "data": "2019-05-20",
+            "fraca": true
+          }
+        ]
       }
     }
   }

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eleitorado.pages.dev/esquemas/casos-indice.schema.json",
+  "title": "casos/indice-<aba>.json: todos os casos de uma aba, em colunas do mesmo tamanho",
+  "description": "tipo, parlamentar, orgao, empresa e empresa_2 são posições nas listas do arquivo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "esquema", "aba", "total", "tipos", "parlamentares", "orgaos", "empresas", "casos"
+  ],
+  "properties": {
+    "esquema": { "$ref": "comum.schema.json#/$defs/esquema" },
+    "aba": { "$ref": "comum.schema.json#/$defs/aba" },
+    "total": { "$ref": "comum.schema.json#/$defs/inteiro" },
+    "tipos": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/tipo" } },
+    "parlamentares": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["parlamentar_id", "nome", "casa", "partido", "uf"],
+        "properties": {
+          "parlamentar_id": { "$ref": "comum.schema.json#/$defs/parlamentar_id_ou_nulo" },
+          "nome": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "casa": { "$ref": "comum.schema.json#/$defs/casa_ou_nulo" },
+          "partido": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" },
+          "uf": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" }
+        }
+      }
+    },
+    "orgaos": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/texto" } },
+    "empresas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["raiz", "nome"],
+        "properties": {
+          "raiz": { "$ref": "comum.schema.json#/$defs/raiz_ou_nulo" },
+          "nome": { "$ref": "comum.schema.json#/$defs/texto_ou_nulo" }
+        }
+      }
+    },
+    "casos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caso_id", "tipo", "parlamentar", "orgao", "empresa", "empresa_2", "documentos", "sancoes",
+        "valor", "data", "fraca"
+      ],
+      "properties": {
+        "caso_id": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/caso_id" } },
+        "tipo": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro" } },
+        "parlamentar": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro_ou_nulo" } },
+        "orgao": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro_ou_nulo" } },
+        "empresa": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro" } },
+        "empresa_2": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro_ou_nulo" } },
+        "documentos": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro" } },
+        "sancoes": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/inteiro" } },
+        "valor": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/valor_ou_nulo" } },
+        "data": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/data_ou_nulo" } },
+        "fraca": { "type": "array", "items": { "$ref": "comum.schema.json#/$defs/booleano" } }
+      }
+    }
+  }
+}

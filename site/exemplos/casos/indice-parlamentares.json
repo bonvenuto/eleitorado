@@ -1,0 +1,78 @@
+{
+  "esquema": 1,
+  "aba": "parlamentares",
+  "total": 2,
+  "tipos": [
+    "cota_fornecedor_sancionado",
+    "parlamentar_socio_fornecedor"
+  ],
+  "parlamentares": [
+    {
+      "parlamentar_id": "camara:900001",
+      "nome": "ANA EXEMPLO",
+      "casa": "camara",
+      "partido": "PEX",
+      "uf": "DF"
+    },
+    {
+      "parlamentar_id": "senado:900002",
+      "nome": "JOAO MODELO",
+      "casa": "senado",
+      "partido": "PMO",
+      "uf": "SP"
+    }
+  ],
+  "orgaos": [],
+  "empresas": [
+    {
+      "raiz": "11222333",
+      "nome": "EMPRESA EXEMPLO LTDA"
+    }
+  ],
+  "casos": {
+    "caso_id": [
+      "a10000000001",
+      "a10000000002"
+    ],
+    "tipo": [
+      0,
+      1
+    ],
+    "parlamentar": [
+      0,
+      1
+    ],
+    "orgao": [
+      null,
+      null
+    ],
+    "empresa": [
+      0,
+      0
+    ],
+    "empresa_2": [
+      null,
+      null
+    ],
+    "documentos": [
+      1,
+      1
+    ],
+    "sancoes": [
+      2,
+      0
+    ],
+    "valor": [
+      1200.0,
+      null
+    ],
+    "data": [
+      "2026-08-14",
+      "2019-05-20"
+    ],
+    "fraca": [
+      false,
+      true
+    ]
+  }
+}

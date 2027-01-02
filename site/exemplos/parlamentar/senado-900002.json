@@ -42,5 +42,30 @@
         "regra": "Parlamentar sócio (pessoa física) de empresa que aparece nos dados; senador só pelo nome"
       }
     ]
+  },
+  "casos": {
+    "total": 1,
+    "itens": [
+      {
+        "caso_id": "a10000000002",
+        "aba": "parlamentares",
+        "tipo": "parlamentar_socio_fornecedor",
+        "parlamentar_id": "senado:900002",
+        "parlamentar_nome": "JOAO MODELO",
+        "casa": "senado",
+        "partido": "PMO",
+        "uf": "SP",
+        "orgao_nome": null,
+        "cnpj_raiz": "11222333",
+        "empresa_nome": "EMPRESA EXEMPLO LTDA",
+        "cnpj_raiz_2": null,
+        "empresa_nome_2": null,
+        "documentos": 1,
+        "sancoes": 0,
+        "valor": null,
+        "data": "2019-05-20",
+        "fraca": true
+      }
+    ]
   }
 }

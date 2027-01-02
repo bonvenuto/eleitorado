@@ -105,6 +105,7 @@
         }
       }
     },
-    "alertas": { "$ref": "comum.schema.json#/$defs/alertas" }
+    "alertas": { "$ref": "comum.schema.json#/$defs/alertas" },
+    "casos": { "$ref": "comum.schema.json#/$defs/casos" }
   }
 }

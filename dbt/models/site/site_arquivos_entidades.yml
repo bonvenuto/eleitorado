@@ -3,7 +3,7 @@ version: 2
 unit_tests:
   - name: site_parlamentar_corta_alertas_e_fornecedores
     description: >
-      O arquivo do parlamentar traz os `site_max_alertas` alertas mais recentes com o total, e os
+      O arquivo do parlamentar traz os `site_max_alertas` alertas e casos mais recentes com o total, e os
       `site_top` maiores fornecedores. Parlamentar sem dados também tem arquivo.
     model: site_arquivos_parlamentar
     overrides:
@@ -24,15 +24,20 @@ unit_tests:
         rows:
           - {alerta_id: a1, tipo: cota_fornecedor_sancionado, data_fato: '2026-01-01', parlamentar_id: 'camara:1', descricao: x, correspondencia: forte, regra: r}
           - {alerta_id: a2, tipo: cota_fornecedor_sancionado, data_fato: '2026-02-01', parlamentar_id: 'camara:1', descricao: x, correspondencia: forte, regra: r}
+      - input: ref('site_casos')
+        rows:
+          - {caso_id: c1, tipo: cota_fornecedor_sancionado, parlamentar_id: 'camara:1', data: '2026-02-01'}
+          - {caso_id: c2, tipo: empresa_recem_aberta, parlamentar_id: 'camara:1', data: '2026-01-01'}
+          - {caso_id: c3, tipo: empresa_recem_aberta, parlamentar_id: null, data: '2026-01-01'}
     expect:
       rows:
-        - {caminho: parlamentar/camara-1.json, alertas_total: 2, alertas_no_arquivo: 1, fornecedores_no_arquivo: 2}
-        - {caminho: parlamentar/senado-2.json, alertas_total: 0, alertas_no_arquivo: 0, fornecedores_no_arquivo: 0}
+        - {caminho: parlamentar/camara-1.json, alertas_total: 2, alertas_no_arquivo: 1, casos_total: 2, casos_no_arquivo: 1, fornecedores_no_arquivo: 2}
+        - {caminho: parlamentar/senado-2.json, alertas_total: 0, alertas_no_arquivo: 0, casos_total: 0, casos_no_arquivo: 0, fornecedores_no_arquivo: 0}
 
   - name: site_empresa_em_blocos_com_socios_nas_duas
     description: >
       Empresas agrupadas pelos 3 primeiros caracteres da raiz (alfanumérica inclusive). O alerta
-      de sócios em comum entra no arquivo das duas empresas.
+      e o caso de sócios em comum entram no arquivo das duas empresas.
     model: site_arquivos_empresa
     given:
       - input: ref('dim_empresa')
@@ -58,8 +63,11 @@ unit_tests:
       - input: ref('site_alertas')
         rows:
           - {alerta_id: s1, tipo: licitacao_socios_em_comum, data_fato: '2023-05-05', cnpj_raiz: '11222333', cnpj_raiz_2: '44555666', descricao: x, correspondencia: forte, regra: r}
+      - input: ref('site_casos')
+        rows:
+          - {caso_id: c1, tipo: licitacao_socios_em_comum, data: '2023-05-05', cnpj_raiz: '11222333', cnpj_raiz_2: '44555666'}
     expect:
       rows:
-        - {caminho: empresa/b_112.json, empresas_no_arquivo: 2, alertas_total: 1}
-        - {caminho: empresa/b_1AB.json, empresas_no_arquivo: 1, alertas_total: 0}
-        - {caminho: empresa/b_445.json, empresas_no_arquivo: 1, alertas_total: 1}
+        - {caminho: empresa/b_112.json, empresas_no_arquivo: 2, alertas_total: 1, casos_total: 1}
+        - {caminho: empresa/b_1AB.json, empresas_no_arquivo: 1, alertas_total: 0, casos_total: 0}
+        - {caminho: empresa/b_445.json, empresas_no_arquivo: 1, alertas_total: 1, casos_total: 1}

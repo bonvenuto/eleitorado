@@ -121,4 +121,6 @@ Cloudflare Pages) em `docs/superpowers/plans/2026-10-07-plano-11-frontend-do-sit
 e decidir se o job `site` do CI entra no ruleset da `main`.
 
 - [ ] **Alertas por caso** (lista agrupada, busca, filtros e detalhe): spec em
-  `docs/superpowers/specs/2027-01-02-alertas-por-caso-design.md`, aprovada. Falta o plano.
+  `docs/superpowers/specs/2027-01-02-alertas-por-caso-design.md`, aprovada. Dados no
+  plano 12 (`docs/superpowers/plans/2027-01-02-plano-12-dados-dos-alertas-por-caso.md`); faltam as
+  telas e a limpeza dos arquivos antigos.

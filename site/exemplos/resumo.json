@@ -21,7 +21,10 @@
       "explicacao": "O parlamentar foi reembolsado pela cota por uma despesa com fornecedor que, na data da nota, estava no cadastro de punidos da CGU (CEIS ou CNEP).",
       "cautela": "A cota reembolsa gastos do parlamentar (não é contratação pública), e a sanção pode valer só para o órgão que a aplicou.",
       "ordem": 1,
-      "quantidade": 1
+      "quantidade": 1,
+      "casos": 1,
+      "documentos": 1,
+      "regra": "Despesa de cota com fornecedor que tinha sanção vigente (CEIS ou CNEP) na data de emissão do documento"
     },
     {
       "tipo": "cota_documento_invalido",
@@ -29,7 +32,10 @@
       "explicacao": "A despesa de cota traz um CPF ou CNPJ de fornecedor com tamanho ou dígito verificador errado.",
       "cautela": "Pode ser só um erro de digitação na prestação de contas.",
       "ordem": 2,
-      "quantidade": 0
+      "quantidade": 0,
+      "casos": 0,
+      "documentos": 0,
+      "regra": null
     },
     {
       "tipo": "emenda_favorecido_sancionado",
@@ -37,7 +43,10 @@
       "explicacao": "Um pagamento de emenda parlamentar foi feito a empresa que, na data do pagamento, estava no CEIS ou no CNEP.",
       "cautela": "A sanção pode valer só para o órgão que a aplicou; o parlamentar indica a emenda, mas quem paga é o órgão executor.",
       "ordem": 3,
-      "quantidade": 0
+      "quantidade": 0,
+      "casos": 0,
+      "documentos": 0,
+      "regra": null
     },
     {
       "tipo": "contrato_fornecedor_sancionado",
@@ -45,7 +54,10 @@
       "explicacao": "Um contrato federal foi assinado com empresa que, na data da assinatura, estava no CEIS ou no CNEP.",
       "cautela": "A sanção pode valer só para o órgão que a aplicou.",
       "ordem": 4,
-      "quantidade": 0
+      "quantidade": 0,
+      "casos": 1,
+      "documentos": 2,
+      "regra": null
     },
     {
       "tipo": "licitacao_vencedor_sancionado",
@@ -53,7 +65,10 @@
       "explicacao": "O vencedor de uma licitação federal estava no CEIS ou no CNEP na data da licitação.",
       "cautela": "A sanção pode valer só para o órgão que a aplicou.",
       "ordem": 5,
-      "quantidade": 0
+      "quantidade": 0,
+      "casos": 0,
+      "documentos": 0,
+      "regra": null
     },
     {
       "tipo": "pagamento_empresa_irregular",
@@ -61,7 +76,10 @@
       "explicacao": "Despesa de cota, pagamento de emenda ou contrato com empresa que já estava baixada, inapta, suspensa ou nula na Receita na data do fato.",
       "cautela": "A Receita informa só a situação atual e desde quando ela vale; reativações anteriores não aparecem.",
       "ordem": 6,
-      "quantidade": 0
+      "quantidade": 0,
+      "casos": 0,
+      "documentos": 0,
+      "regra": null
     },
     {
       "tipo": "empresa_recem_aberta",
@@ -69,7 +87,10 @@
       "explicacao": "Contrato ou pagamento de emenda de pelo menos R$ 50 mil, ou despesa de cota de pelo menos R$ 10 mil, com empresa aberta até 180 dias antes.",
       "cautela": "Empresa nova não é irregular: o alerta só aponta onde vale olhar com mais atenção.",
       "ordem": 7,
-      "quantidade": 0
+      "quantidade": 0,
+      "casos": 0,
+      "documentos": 0,
+      "regra": null
     },
     {
       "tipo": "licitacao_socios_em_comum",
@@ -77,7 +98,10 @@
       "explicacao": "Duas empresas que disputaram a mesma licitação tinham pelo menos um sócio em comum desde antes da licitação.",
       "cautela": "Os sócios são os da base mais recente da Receita: quem saiu antes não aparece, e ter sócio em comum não prova combinação.",
       "ordem": 8,
-      "quantidade": 1
+      "quantidade": 1,
+      "casos": 1,
+      "documentos": 1,
+      "regra": null
     },
     {
       "tipo": "parlamentar_socio_fornecedor",
@@ -85,7 +109,10 @@
       "explicacao": "O parlamentar aparece como sócio de uma empresa que está nos dados públicos (fornecedor, favorecido ou contratada).",
       "cautela": "Deputados são identificados pelo nome e por parte do CPF; senadores, só pelo nome, e podem ser homônimos.",
       "ordem": 9,
-      "quantidade": 1
+      "quantidade": 1,
+      "casos": 1,
+      "documentos": 1,
+      "regra": null
     }
   ],
   "alertas_recentes": [
@@ -118,6 +145,28 @@
       "descricao": "Participantes da mesma licitação de MINISTERIO EXEMPLO com 2 sócio(s) em comum",
       "correspondencia": "forte",
       "regra": "Dois participantes da mesma licitação com sócio em comum desde antes da licitação"
+    }
+  ],
+  "casos_recentes": [
+    {
+      "caso_id": "a10000000001",
+      "aba": "parlamentares",
+      "tipo": "cota_fornecedor_sancionado",
+      "parlamentar_id": "camara:900001",
+      "parlamentar_nome": "ANA EXEMPLO",
+      "casa": "camara",
+      "partido": "PEX",
+      "uf": "DF",
+      "orgao_nome": null,
+      "cnpj_raiz": "11222333",
+      "empresa_nome": "EMPRESA EXEMPLO LTDA",
+      "cnpj_raiz_2": null,
+      "empresa_nome_2": null,
+      "documentos": 1,
+      "sancoes": 2,
+      "valor": 1200.0,
+      "data": "2026-08-14",
+      "fraca": false
     }
   ],
   "fontes": [
