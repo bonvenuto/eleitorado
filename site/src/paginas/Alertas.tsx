@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, useNavigationType, useSearchParams } from 'react-router'
 import { AVISO_ALERTA, ListaAlertas } from '../componentes/Alertas'
 import { AvisoErro, Carregando } from '../componentes/Estados'
 import { Secao } from '../componentes/Secao'
@@ -9,6 +10,36 @@ import type { AlertaTipo } from '../tipos'
 import { useDados } from '../useDados'
 import { useTitulo } from '../useTitulo'
 import { NaoEncontrada } from './NaoEncontrada'
+
+interface PropsPaginacao {
+  nome: string
+  tipo: string
+  pagina: number
+  paginas: number
+}
+
+const BOTAO =
+  'inline-flex min-h-11 items-center rounded-full border border-hairline/40 px-3.5 no-underline'
+
+function Paginacao({ nome, tipo, pagina, paginas }: PropsPaginacao) {
+  return (
+    <nav aria-label={nome} className="flex flex-wrap items-center gap-4">
+      {pagina > 1 && (
+        <Link to={rotaAlertas(tipo, pagina - 1)} className={BOTAO}>
+          Página anterior
+        </Link>
+      )}
+      <p className="text-ash">
+        Página {pagina} de {paginas}
+      </p>
+      {pagina < paginas && (
+        <Link to={rotaAlertas(tipo, pagina + 1)} className={BOTAO}>
+          Próxima página
+        </Link>
+      )}
+    </nav>
+  )
+}
 
 interface PropsPagina {
   tipo: AlertaTipo
@@ -26,7 +57,14 @@ function PaginaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
   if (vazio) {
     return <p className="text-ash">Nenhum alerta deste tipo nos dados de {formatarInstante(geradoEm)}.</p>
   }
-  if (estado.estado === 'carregando') return <Carregando />
+  if (estado.estado === 'carregando') {
+    // com a altura da tela, o título da lista já pode ir para o topo antes de os dados chegarem
+    return (
+      <div className="min-h-dvh">
+        <Carregando />
+      </div>
+    )
+  }
   if (estado.estado === 'erro') {
     return <AvisoErro erro={estado.erro} tentarDeNovo={estado.tentarDeNovo} />
   }
@@ -35,6 +73,14 @@ function PaginaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-ash">{contar(atual.total, 'alerta', 'alertas')} deste tipo.</p>
+      {atual.paginas > 1 && (
+        <Paginacao
+          nome="Paginação, antes da lista"
+          tipo={tipo.tipo}
+          pagina={atual.pagina}
+          paginas={atual.paginas}
+        />
+      )}
       <ListaAlertas
         alertas={atual.alertas}
         total={atual.total}
@@ -42,28 +88,56 @@ function PaginaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
         geradoEm={geradoEm}
         verTodos={false}
       />
-      <nav aria-label="Paginação" className="flex flex-wrap items-center gap-4">
-        {atual.pagina > 1 && (
-          <Link
-            to={rotaAlertas(tipo.tipo, atual.pagina - 1)}
-            className="rounded-full border border-hairline/40 px-3.5 py-1.5 no-underline"
-          >
-            Página anterior
-          </Link>
-        )}
-        <p className="text-ash">
-          Página {atual.pagina} de {atual.paginas}
-        </p>
-        {atual.pagina < atual.paginas && (
-          <Link
-            to={rotaAlertas(tipo.tipo, atual.pagina + 1)}
-            className="rounded-full border border-hairline/40 px-3.5 py-1.5 no-underline"
-          >
-            Próxima página
-          </Link>
-        )}
-      </nav>
+      <Paginacao
+        nome="Paginação, depois da lista"
+        tipo={tipo.tipo}
+        pagina={atual.pagina}
+        paginas={atual.paginas}
+      />
     </div>
+  )
+}
+
+function ListaDoTipo({ tipo, pagina, tipos, geradoEm }: PropsPagina) {
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const navegacao = useNavigationType()
+  const lista = `${tipo.tipo}:${pagina}`
+  const anterior = useRef(lista)
+  useEffect(() => {
+    if (anterior.current === lista) return
+    anterior.current = lista
+    // no "voltar", a tela vai para onde a pessoa estava (useRolagem)
+    if (navegacao === 'POP') return
+    titulo.current?.focus({ preventScroll: true })
+    titulo.current?.scrollIntoView()
+  }, [lista, navegacao])
+
+  return (
+    <>
+      <nav aria-label="Tipos de alerta" className="mt-16">
+        <ul className="flex flex-wrap gap-2">
+          {tipos.map((t) => {
+            const atual = t.tipo === tipo.tipo
+            return (
+              <li key={t.tipo}>
+                <Link
+                  to={rotaAlertas(t.tipo)}
+                  aria-current={atual ? 'page' : undefined}
+                  className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-caption no-underline ${
+                    atual ? 'border-snow-white bg-snow-white text-graphite' : 'border-hairline/40'
+                  }`}
+                >
+                  {t.titulo} ({contar(t.quantidade, 'alerta', 'alertas')})
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+      <Secao titulo={tipo.titulo} refTitulo={titulo}>
+        <PaginaDoTipo key={tipo.tipo} tipo={tipo} pagina={pagina} tipos={tipos} geradoEm={geradoEm} />
+      </Secao>
+    </>
   )
 }
 
@@ -110,35 +184,7 @@ export function PaginaAlertas() {
         </div>
       </Secao>
 
-      <Secao titulo={tipo.titulo}>
-        <nav aria-label="Tipos de alerta">
-          <ul className="flex flex-wrap gap-2">
-            {tipos.map((t) => {
-              const atual = t.tipo === tipo.tipo
-              return (
-                <li key={t.tipo}>
-                  <Link
-                    to={rotaAlertas(t.tipo)}
-                    aria-current={atual ? 'page' : undefined}
-                    className={`inline-block rounded-full border px-3.5 py-1.5 text-caption no-underline ${
-                      atual ? 'border-snow-white bg-snow-white text-graphite' : 'border-hairline/40'
-                    }`}
-                  >
-                    {t.titulo} ({contar(t.quantidade, 'alerta', 'alertas')})
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-        <PaginaDoTipo
-          key={tipo.tipo}
-          tipo={tipo}
-          pagina={pagina}
-          tipos={tipos}
-          geradoEm={resumo.dados.gerado_em}
-        />
-      </Secao>
+      <ListaDoTipo tipo={tipo} pagina={pagina} tipos={tipos} geradoEm={resumo.dados.gerado_em} />
     </>
   )
 }

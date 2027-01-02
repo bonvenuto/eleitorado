@@ -1,6 +1,12 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { MAXIMO_RESULTADOS, analisarConsulta, buscarTexto, consultaBuscavel } from '../busca'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
+import {
+  MAXIMO_RESULTADOS,
+  analisarConsulta,
+  buscarTexto,
+  consultaBuscavel,
+  type ResultadoBusca,
+} from '../busca'
 import { rotaEmpresa, rotaParlamentar } from '../caminhos'
 import { formatarCnpj, formatarInteiro } from '../formato'
 import { useDados } from '../useDados'
@@ -11,24 +17,98 @@ function Mensagem({ children }: { children: ReactNode }) {
   return <p className="text-ash">{children}</p>
 }
 
+/** pausa na digitação antes de gravar a consulta no endereço */
+const PAUSA_MS = 300
+
 const juntar = (partes: (string | null)[]) => partes.filter(Boolean).join(' · ')
+
+/**
+ * O texto da caixa, guardado em `?q=` para o "voltar" e os links recuperarem a busca. A digitação
+ * troca a entrada do histórico em vez de criar outra; `gravar` antecipa a gravação antes de sair.
+ */
+function useConsultaNoEndereco() {
+  const navegar = useNavigate()
+  const navegacao = useNavigationType()
+  const { state } = useLocation() as { state: { daBusca?: boolean } | null }
+  const [parametros] = useSearchParams()
+  const q = parametros.get('q') ?? ''
+  const [texto, setTexto] = useState(q)
+  const [qAnterior, setQAnterior] = useState(q)
+  if (q !== qAnterior) {
+    setQAnterior(q)
+    // a mudança veio de fora (voltar, link), não da própria digitação
+    if (navegacao === 'POP' || !state?.daBusca) setTexto(q)
+  }
+
+  function gravar() {
+    const consulta = texto.trim()
+    if (consulta === q) return
+    const novos = new URLSearchParams(parametros)
+    if (consulta) novos.set('q', consulta)
+    else novos.delete('q')
+    void navegar({ search: novos.toString() }, { replace: true, state: { daBusca: true } })
+  }
+
+  useEffect(() => {
+    const espera = setTimeout(gravar, PAUSA_MS)
+    return () => clearTimeout(espera)
+    // só a digitação agenda a gravação
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [texto])
+
+  return { texto, setTexto, gravar }
+}
 
 export function CaixaBusca({ grande = false }: { grande?: boolean }) {
   const id = useId()
   const navegar = useNavigate()
-  const [texto, setTexto] = useState('')
+  const { texto, setTexto, gravar } = useConsultaNoEndereco()
+  const areaResultados = useRef<HTMLDivElement>(null)
+  /** consulta enviada com Enter antes de o resultado chegar */
+  const enviada = useRef<string | null>(null)
   const consulta = analisarConsulta(texto)
   const buscavel = consulta.tipo === 'texto' && consultaBuscavel(consulta)
-  const estado = useDados(buscavel ? `busca:${consulta.palavras.join(' ')}` : 'busca:', () =>
+  const chave = buscavel ? `busca:${consulta.palavras.join(' ')}` : 'busca:'
+  const estado = useDados(chave, () =>
     consulta.tipo === 'texto' && consultaBuscavel(consulta)
       ? buscarTexto(consulta)
       : Promise.resolve(null),
   )
 
+  const achados = estado.estado === 'ok' ? estado.dados : null
+
+  function abrir(rota: string) {
+    gravar()
+    void navegar(rota)
+  }
+
+  /** um resultado: abre; vários: foco no primeiro; nenhum: a mensagem já está na tela */
+  function usarResultado(r: ResultadoBusca) {
+    const [parlamentar] = r.parlamentares
+    const [empresa] = r.empresas
+    const unico = r.totalParlamentares + r.totalEmpresas === 1 && !r.pedeMaisLetras
+    if (unico && parlamentar) abrir(rotaParlamentar(parlamentar.id))
+    else if (unico && empresa) abrir(rotaEmpresa(empresa.raiz))
+    else {
+      gravar()
+      areaResultados.current?.querySelector('a')?.focus()
+    }
+  }
+
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (consulta.tipo === 'cnpj') void navegar(rotaEmpresa(consulta.raiz))
+    if (consulta.tipo === 'cnpj') abrir(rotaEmpresa(consulta.raiz))
+    else if (achados) usarResultado(achados)
+    else if (buscavel) enviada.current = chave
   }
+
+  useEffect(() => {
+    if (!achados || enviada.current !== chave) return
+    enviada.current = null
+    usarResultado(achados)
+    // só a chegada do resultado interessa
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [achados, chave])
 
   function resultados(): ReactNode {
     if (consulta.tipo === 'vazia') return null
@@ -121,7 +201,14 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
             entram na busca de empresas.
           </Mensagem>
         )}
-        {nada && !r.pedeMaisLetras && <Mensagem>Nenhum resultado para “{texto.trim()}”.</Mensagem>}
+        {nada && !r.pedeMaisLetras && (
+          <div>
+            <Mensagem>Nenhum resultado para “{texto.trim()}”.</Mensagem>
+            <Mensagem>
+              Confira a grafia, tente só um dos nomes ou, para empresas, digite o CNPJ.
+            </Mensagem>
+          </div>
+        )}
       </div>
     )
   }
@@ -137,7 +224,10 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
             id={id}
             type="search"
             value={texto}
-            onChange={(evento) => setTexto(evento.target.value)}
+            onChange={(evento) => {
+              enviada.current = null
+              setTexto(evento.target.value)
+            }}
             placeholder="Ex.: nome do deputado, razão social ou 00.000.000/0001-00"
             autoComplete="off"
             spellCheck={false}
@@ -148,7 +238,7 @@ export function CaixaBusca({ grande = false }: { grande?: boolean }) {
           </button>
         </div>
       </form>
-      <div aria-live="polite" className="mt-4">
+      <div ref={areaResultados} aria-live="polite" className="mt-4" onClickCapture={gravar}>
         {resultados()}
       </div>
     </div>

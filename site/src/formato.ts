@@ -14,6 +14,11 @@ const reaisCurto = new Intl.NumberFormat(LOCAL, {
   minimumFractionDigits: 0,
   maximumFractionDigits: 1,
 })
+const curto = new Intl.NumberFormat(LOCAL, {
+  notation: 'compact',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+})
 const inteiro = new Intl.NumberFormat(LOCAL)
 const percentual = new Intl.NumberFormat(LOCAL, {
   style: 'percent',
@@ -42,6 +47,11 @@ export function formatarReais(valor: number | null | undefined): string {
 /** "R$ 1,2 mi": para números grandes em destaque e eixos de gráfico */
 export function formatarReaisCurto(valor: number | null | undefined): string {
   return valor == null ? TRACO : reaisCurto.format(valor)
+}
+
+/** "1,2 mi", sem o símbolo: para onde a unidade já aparece ao lado (barras com eixo em reais) */
+export function formatarCurto(valor: number): string {
+  return curto.format(valor)
 }
 
 export function formatarInteiro(valor: number | null | undefined): string {

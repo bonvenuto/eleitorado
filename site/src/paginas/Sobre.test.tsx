@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { AVISO_ALERTA } from '../componentes/Alertas'
 import { REDE, exemplo, servir } from '../teste/exemplos'
 import { renderizarSite } from '../teste/rotas'
+import type { Resumo } from '../tipos'
 
 const SECOES = [
   'De onde vêm os dados',
@@ -41,13 +42,35 @@ describe('página sobre', () => {
     renderizarSite('/sobre')
     const tabela = await screen.findByRole('table', { name: 'Situação das fontes' })
     const [, camara, receita] = within(tabela).getAllByRole('row')
-    expect(camara).toHaveTextContent('camara.cota')
-    expect(camara).toHaveTextContent('diaria')
+    expect(camara).toHaveTextContent('Diária')
     expect(camara).toHaveTextContent('07/10/2026 às 07:40')
     expect(camara).toHaveTextContent('Em dia')
-    expect(receita).toHaveTextContent('rfb.empresas')
-    expect(receita).toHaveTextContent('nunca')
-    expect(receita).toHaveTextContent('Com erro')
+    expect(receita).toHaveTextContent('Receita Federal: empresas')
+    expect(receita).not.toHaveTextContent('rfb.')
+    expect(receita).toHaveTextContent('Nunca coletada')
+    expect(receita).toHaveTextContent('Estes dados ainda não entraram no site.')
+  })
+
+  it('fonte atrasada: diz até quando vão os dados', async () => {
+    const resumo = exemplo<Resumo>('resumo.json')
+    const fonte = (recurso_id: string, situacao: 'aviso' | 'erro') => ({
+      recurso_id,
+      cadencia: 'mensal',
+      ultimo_sucesso: '2026-10-07T10:40:00Z',
+      status: 'falha',
+      atraso_horas: 2000,
+      situacao,
+    })
+    servir({
+      'resumo.json': { ...resumo, fontes: [fonte('rfb.socios', 'erro'), fonte('cgu.ceis', 'aviso')] },
+    })
+    renderizarSite('/sobre')
+    const tabela = await screen.findByRole('table', { name: 'Situação das fontes' })
+    const [, socios, ceis] = within(tabela).getAllByRole('row')
+    expect(socios).toHaveTextContent('Muito atrasada')
+    expect(socios).toHaveTextContent('O site usa os dados desta última coleta')
+    expect(ceis).toHaveTextContent('Atrasada')
+    expect(ceis).toHaveTextContent('O site usa os dados desta última coleta')
   })
 
   it('fontes que encolheram', async () => {
