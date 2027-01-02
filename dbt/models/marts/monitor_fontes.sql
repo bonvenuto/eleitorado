@@ -3,6 +3,7 @@
 with coletas as (
     select
         recurso_id,
+        competencia,
         iniciada_em,
         finalizada_em,
         status,
@@ -17,7 +18,15 @@ resumo as (
         recurso_id,
         max(iniciada_em) as ultima_coleta,
         max(if(status in ('carregada', 'sem_alteracao'), finalizada_em, null)) as ultimo_sucesso,
-        max(if(status = 'recusada', finalizada_em, null)) as ultima_recusa,
+        -- a fonte respondeu, mas sem carga que valha: arquivo recusado por encolher, ou ano corrente
+        -- ainda não publicado (rótulo AAAA). Mês não publicado fica fora: pode ser bloqueio (403).
+        max(
+            if(
+                status = 'recusada' or (status = 'nao_publicada' and length(competencia) = 4),
+                finalizada_em,
+                null
+            )
+        ) as ultima_resposta_sem_carga,
         arg_max(status, iniciada_em) as status_ultima_coleta,
         arg_max(linhas, iniciada_em) filter (where status = 'carregada') as linhas_ultima_carga,
         count_if(esquema_alterado and iniciada_em >= current_timestamp - interval 30 day)
@@ -32,7 +41,7 @@ select
     f.cadencia_corrente,
     r.ultima_coleta,
     r.ultimo_sucesso,
-    r.ultima_recusa,
+    r.ultima_resposta_sem_carga,
     r.status_ultima_coleta,
     r.linhas_ultima_carga,
     coalesce(r.mudancas_esquema_30d, 0) as mudancas_esquema_30d,
