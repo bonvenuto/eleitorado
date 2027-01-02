@@ -1,6 +1,6 @@
 # Redesenho do site
 
-**Estado:** aguardando a aprovação do usuário. Falta uma decisão (seção 11).
+**Estado:** aprovada pelo usuário em 2027-01-02.
 
 Substitui o "Visual" das decisões e da seção 6 da spec `2026-10-07-site-publico-design.md`, e as
 cores, medidas e formatos visuais da spec `2027-01-02-alertas-por-caso-design.md`. Da segunda, a
@@ -31,6 +31,7 @@ mesmo eixo).
 |---|---|
 | Tema | Claro por padrão; escuro opcional, por um botão |
 | Parlamentares por estado | Página nova |
+| Lembrar o tema | Sim, só no navegador e só depois do clique (seção 11) |
 | Ordem do trabalho | O redesenho sai junto com as telas dos alertas por caso |
 
 ## 3. Linguagem visual
@@ -216,7 +217,7 @@ Campo novo e opcional no `resumo.json`:
 ## 9. Testes que mudam
 
 - `tema.test.ts`: tokens e pares de contraste dos dois temas.
-- `privacidade.test.ts`: as fontes novas e, se a seção 11 for aprovada, a exceção do tema.
+- `privacidade.test.ts`: as fontes novas e a exceção do tema (seção 11).
 - Testes das telas: novos textos e estrutura; a tabela equivalente de cada gráfico continua
   coberta.
 - Novos: gráfico por ano (ano parcial, negativo, um só ano), régua, índice da página, busca do
@@ -236,15 +237,14 @@ Cada entrega tem plano, testes primeiro, uma mutação por tarefa e seu próprio
 diante, um roteiro no Chrome mede a seção 8 em 1440 e 390 px, nos dois temas. Antes da terceira,
 falta a conferência manual dos links do Portal da Transparência.
 
-## 11. A decidir
+## 11. Lembrar o tema escolhido
 
-**Lembrar o tema escolhido.** Hoje um teste proíbe gravar qualquer coisa no navegador, para
-sustentar o "sem cookies e sem rastreamento". Sem gravar, quem escolhe o escuro volta ao claro a
-cada visita.
+Hoje um teste proíbe gravar qualquer coisa no navegador, para sustentar o "sem cookies e sem
+rastreamento". Sem gravar, quem escolhe o escuro voltaria ao claro a cada visita.
 
-Proposta: gravar só a palavra `escuro` no `localStorage`, só depois do clique, e apagá-la ao voltar
-para o claro. Nada sai do aparelho. O teste passa a aceitar o `localStorage` apenas nos arquivos do
-tema, e "Sobre" explica. Se não for aprovada, o tema vale até recarregar a página.
+O site grava só a palavra `escuro` no `localStorage`, só depois do clique, e a apaga ao voltar para
+o claro. Nada sai do aparelho. O teste passa a aceitar o `localStorage` apenas nos arquivos do tema,
+e "Sobre" explica. Se o navegador bloquear a gravação, o tema vale até recarregar a página.
 
 ## 12. Fora
 
